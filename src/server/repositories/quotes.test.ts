@@ -1,0 +1,231 @@
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import type { Db } from "@/db/client";
+import { effectiveStatus, QuoteTransitionError } from "@/domain/quote-status";
+import type { QuoteInput } from "@/domain/schemas";
+import { createClientFor, createProvider, createServiceFor, createTestDb } from "@/test/db";
+import { NotFoundError } from "../errors";
+import {
+  approveByToken,
+  approvedTotalForMonth,
+  countByStatus,
+  createQuote,
+  deleteDraft,
+  getQuoteByToken,
+  getQuoteForOwner,
+  listQuotes,
+  markQuotePaid,
+  recordViewByToken,
+  requestChangesByToken,
+  sendQuote,
+  updateQuote,
+} from "./quotes";
+
+let db: Db;
+let cleanup: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ db, cleanup } = await createTestDb());
+});
+afterAll(() => cleanup());
+
+const DAY = 86_400_000;
+const now = new Date("2026-12-19T15:00:00Z");
+
+function input(clientId: string, overrides: Partial<QuoteInput> = {}): QuoteInput {
+  return {
+    clientId,
+    items: [
+      { serviceId: null, description: "Instalação de tomada", unit: "ponto", quantityMilli: 2000, unitPriceCents: 8500 },
+      { serviceId: null, description: "Passagem de fiação", unit: "metro", quantityMilli: 1500, unitPriceCents: 1850 },
+    ],
+    discount: { type: "percent", basisPoints: 1000 },
+    validityDays: 15,
+    depositPercent: 30,
+    terms: "Restante na conclusão.",
+    ...overrides,
+  };
+}
+
+async function setup() {
+  const userId = await createProvider(db);
+  const clientId = await createClientFor(db, userId);
+  return { userId, clientId };
+}
+
+describe("createQuote", () => {
+  test("numbers quotes sequentially per provider", async () => {
+    const a = await setup();
+    const b = await setup();
+    const q1 = await createQuote(db, a.userId, input(a.clientId), now);
+    const q2 = await createQuote(db, a.userId, input(a.clientId), now);
+    const q3 = await createQuote(db, b.userId, input(b.clientId), now);
+    expect([q1.number, q2.number, q3.number]).toEqual([1, 2, 1]);
+  });
+
+  test("stores the totals computed on the server, items in order and an unguessable token", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    expect(quote).toMatchObject({
+      status: "draft",
+      subtotalCents: 19775,
+      discountCents: 1978,
+      totalCents: 17797,
+      depositCents: 5339,
+      discountType: "percent",
+      discountValue: 1000,
+    });
+    expect(quote.publicToken.length).toBeGreaterThanOrEqual(32);
+    const full = await getQuoteForOwner(db, userId, quote.id);
+    expect(full?.items.map((i) => [i.position, i.totalCents])).toEqual([
+      [0, 17000],
+      [1, 2775],
+    ]);
+    expect(full?.client.name).toBe("Carla Mendes");
+    expect(full?.profile.businessName).toBe("Prestador Serviços");
+  });
+
+  test("refuses another provider's client and drops another provider's service", async () => {
+    const a = await setup();
+    const b = await setup();
+    await expect(createQuote(db, a.userId, input(b.clientId), now)).rejects.toBeInstanceOf(NotFoundError);
+
+    const foreignService = await createServiceFor(db, b.userId);
+    const ownService = await createServiceFor(db, a.userId);
+    const items = input(a.clientId).items;
+    const quote = await createQuote(
+      db,
+      a.userId,
+      input(a.clientId, { items: [{ ...items[0], serviceId: foreignService }, { ...items[1], serviceId: ownService }] }),
+      now,
+    );
+    const full = await getQuoteForOwner(db, a.userId, quote.id);
+    expect(full?.items.map((i) => i.serviceId)).toEqual([null, ownService]);
+  });
+});
+
+describe("ownership", () => {
+  test("another provider cannot read, edit, send, pay or delete a quote", async () => {
+    const a = await setup();
+    const b = await setup();
+    const quote = await createQuote(db, a.userId, input(a.clientId), now);
+    expect(await getQuoteForOwner(db, b.userId, quote.id)).toBeNull();
+    await expect(updateQuote(db, b.userId, quote.id, input(b.clientId), now)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(sendQuote(db, b.userId, quote.id, now)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(markQuotePaid(db, b.userId, quote.id, now)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteDraft(db, b.userId, quote.id)).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("life cycle", () => {
+  test("drafts are not public; sent quotes are", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    expect(await getQuoteByToken(db, quote.publicToken)).toBeNull();
+    await sendQuote(db, userId, quote.id, now);
+    expect((await getQuoteByToken(db, quote.publicToken))?.status).toBe("sent");
+  });
+
+  test("the owner opening the link does not count as a view", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, quote.id, now);
+    expect(await recordViewByToken(db, quote.publicToken, now, userId)).toBe(false);
+    expect(await recordViewByToken(db, quote.publicToken, now, null)).toBe(true);
+    expect(await recordViewByToken(db, quote.publicToken, now, null)).toBe(false);
+    expect((await getQuoteByToken(db, quote.publicToken))?.status).toBe("viewed");
+  });
+
+  test("approving twice keeps the first approval", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, quote.id, now);
+    await approveByToken(db, quote.publicToken, "Carla Mendes", now);
+    await expect(approveByToken(db, quote.publicToken, "Outra Pessoa", now)).rejects.toBeInstanceOf(
+      QuoteTransitionError,
+    );
+    const stored = await getQuoteByToken(db, quote.publicToken);
+    expect(stored).toMatchObject({ status: "approved", approvedByName: "Carla Mendes", approvedAt: now });
+  });
+
+  test("editing a quote with changes requested sends it again with the new values", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, quote.id, now);
+    await requestChangesByToken(db, quote.publicToken, "Pode tirar a fiação?", now);
+    const later = new Date(now.getTime() + DAY);
+    const items = input(clientId).items.slice(0, 1);
+    const updated = await updateQuote(db, userId, quote.id, input(clientId, { items, discount: null }), later);
+    expect(updated).toMatchObject({ status: "sent", sentAt: later, totalCents: 17000, viewedAt: null });
+    const full = await getQuoteForOwner(db, userId, quote.id);
+    expect(full?.items).toHaveLength(1);
+  });
+
+  test("approved quotes cannot be edited; paid needs approval first", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, quote.id, now);
+    await expect(markQuotePaid(db, userId, quote.id, now)).rejects.toBeInstanceOf(QuoteTransitionError);
+    await approveByToken(db, quote.publicToken, "Carla", now);
+    await expect(updateQuote(db, userId, quote.id, input(clientId), now)).rejects.toBeInstanceOf(QuoteTransitionError);
+    const paid = await markQuotePaid(db, userId, quote.id, now);
+    expect(paid.status).toBe("paid");
+  });
+
+  test("only drafts can be deleted", async () => {
+    const { userId, clientId } = await setup();
+    const draft = await createQuote(db, userId, input(clientId), now);
+    const sent = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, sent.id, now);
+    await deleteDraft(db, userId, draft.id);
+    expect(await getQuoteForOwner(db, userId, draft.id)).toBeNull();
+    await expect(deleteDraft(db, userId, sent.id)).rejects.toBeInstanceOf(QuoteTransitionError);
+  });
+});
+
+describe("dashboard queries", () => {
+  test("filters by effective status, counts agree with effectiveStatus, and sums the month", async () => {
+    const { userId, clientId } = await setup();
+    const longAgo = new Date(now.getTime() - 40 * DAY); // early November
+    const lastMonth = new Date("2026-11-20T15:00:00Z");
+
+    const expired = await createQuote(db, userId, input(clientId), longAgo);
+    await sendQuote(db, userId, expired.id, longAgo);
+
+    const open = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, open.id, now);
+
+    await createQuote(db, userId, input(clientId), now); // draft
+
+    const approvedNow = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, approvedNow.id, now);
+    await approveByToken(db, approvedNow.publicToken, "Carla", now);
+
+    const paidNow = await createQuote(db, userId, input(clientId, { discount: null }), now);
+    await sendQuote(db, userId, paidNow.id, now);
+    await approveByToken(db, paidNow.publicToken, "Carla", now);
+    await markQuotePaid(db, userId, paidNow.id, now);
+
+    const approvedLastMonth = await createQuote(db, userId, input(clientId), lastMonth);
+    await sendQuote(db, userId, approvedLastMonth.id, lastMonth);
+    await approveByToken(db, approvedLastMonth.publicToken, "Carla", lastMonth);
+
+    const expiredList = await listQuotes(db, userId, { status: "expired" }, now);
+    expect(expiredList.map((q) => q.id)).toEqual([expired.id]);
+    const sentList = await listQuotes(db, userId, { status: "sent" }, now);
+    expect(sentList.map((q) => q.id)).toEqual([open.id]);
+    expect(sentList[0].clientName).toBe("Carla Mendes");
+
+    const all = await listQuotes(db, userId, {}, now);
+    expect(all).toHaveLength(6);
+    const counts = await countByStatus(db, userId, now);
+    const expected: Record<string, number> = {};
+    for (const q of all) {
+      const status = effectiveStatus(q, now);
+      expected[status] = (expected[status] ?? 0) + 1;
+    }
+    expect(counts).toMatchObject(expected);
+    expect(counts).toMatchObject({ expired: 1, sent: 1, draft: 1, approved: 2, paid: 1 });
+
+    expect(await approvedTotalForMonth(db, userId, now)).toBe(17797 + 19775);
+  });
+});
