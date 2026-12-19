@@ -177,3 +177,23 @@ export type QuoteInput = z.output<typeof quoteFormSchema>;
 
 export const approveSchema = z.object({ name: text(2, 100, "O nome") });
 export const changesSchema = z.object({ message: text(3, 1000, "A mensagem") });
+
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("E-mail inválido."));
+
+export const signUpSchema = z.object({
+  name: text(2, 80, "O nome"),
+  email,
+  password: z
+    .string()
+    .min(8, "A senha precisa ter pelo menos 8 caracteres.")
+    .max(128, "A senha pode ter no máximo 128 caracteres."),
+});
+
+export const signInSchema = z.object({
+  email,
+  password: z.string().min(1, "Informe a senha."),
+});

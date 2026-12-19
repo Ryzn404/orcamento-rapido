@@ -120,3 +120,25 @@ describe("public answers", () => {
     expect(changesSchema.safeParse({ message: "ok" }).success).toBe(false);
   });
 });
+
+describe("auth forms", () => {
+  test("sign up normalizes the e-mail and requires an 8+ character password", async () => {
+    const { signUpSchema } = await import("./schemas");
+    expect(signUpSchema.parse({ name: " Ana ", email: " Ana@Exemplo.test ", password: "12345678" })).toEqual({
+      name: "Ana",
+      email: "ana@exemplo.test",
+      password: "12345678",
+    });
+    const result = signUpSchema.safeParse({ name: "Ana", email: "ana", password: "123" });
+    expect(issues(result)).toMatchObject({
+      email: "E-mail inválido.",
+      password: "A senha precisa ter pelo menos 8 caracteres.",
+    });
+  });
+
+  test("sign in only needs a valid e-mail and a password", async () => {
+    const { signInSchema } = await import("./schemas");
+    expect(signInSchema.safeParse({ email: "ana@exemplo.test", password: "x" }).success).toBe(true);
+    expect(signInSchema.safeParse({ email: "ana@exemplo.test", password: "" }).success).toBe(false);
+  });
+});
