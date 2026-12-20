@@ -5,7 +5,10 @@ import { getAuth } from "./auth";
 export type CurrentUser = { id: string; name: string; email: string };
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // Read the request first: during prerendering this postpones the render,
+  // so the build never opens the database (CI has no database file).
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   return { id: session.user.id, name: session.user.name, email: session.user.email };
 }
