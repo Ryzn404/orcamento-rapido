@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signIn } from "@/server/actions/auth";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { initialFormState } from "@/lib/form";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/fields";
-
-export const DEMO_EMAIL = "demo@orcamento-rapido.example";
-export const DEMO_PASSWORD = "demo1234";
 
 export function SignInForm({ showDemo }: { showDemo: boolean }) {
   const [state, action] = useActionState(signIn, initialFormState);
