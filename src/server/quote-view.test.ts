@@ -1,82 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseEmv } from "@/domain/pix/br-code";
-import type { QuoteWithRelations } from "@/server/repositories/quotes";
+import { PIX_KEY, quoteFixture as fixture } from "@/test/quote-fixture";
 import { buildQuoteView, initialsOf } from "./quote-view";
 
 const NOW = new Date("2026-12-19T15:00:00Z");
 const APP = "https://app.example";
-const PIX_KEY = "123e4567-e12b-12d1-a456-426655440000";
 
-function fixture(overrides: Partial<QuoteWithRelations> = {}): QuoteWithRelations {
-  const created = new Date("2026-12-18T12:00:00Z");
-  return {
-    id: "q1",
-    userId: "u1",
-    number: 42,
-    clientId: "c1",
-    publicToken: "tok123",
-    status: "sent",
-    discountType: "percent",
-    discountValue: 1000,
-    validityDays: 15,
-    depositPercent: 30,
-    terms: "Restante na conclusão do serviço.",
-    subtotalCents: 17000,
-    discountCents: 1700,
-    totalCents: 15300,
-    depositCents: 4590,
-    createdAt: created,
-    updatedAt: created,
-    sentAt: new Date("2026-12-18T12:05:00Z"),
-    expiresAt: new Date("2027-01-03T02:59:59.999Z"),
-    viewedAt: null,
-    approvedAt: null,
-    approvedByName: null,
-    changesRequestedAt: null,
-    changesRequestMessage: null,
-    paidAt: null,
-    items: [
-      {
-        id: "i1",
-        quoteId: "q1",
-        position: 0,
-        serviceId: "s1",
-        description: "Instalação de tomada",
-        unit: "ponto",
-        quantityMilli: 2000,
-        unitPriceCents: 8500,
-        totalCents: 17000,
-      },
-      {
-        id: "i2",
-        quoteId: "q1",
-        position: 1,
-        serviceId: null,
-        description: "Passagem de fiação",
-        unit: "metro",
-        quantityMilli: 12500,
-        unitPriceCents: 0,
-        totalCents: 0,
-      },
-    ],
-    client: { id: "c1", userId: "u1", name: "Ana Souza", whatsapp: "5511987654321", email: null, createdAt: created },
-    profile: {
-      userId: "u1",
-      businessName: "Elétrica Duarte",
-      document: "12ABC34501DE35",
-      documentType: "cnpj",
-      phone: "5511900001234",
-      city: "São Paulo",
-      pixKeyType: "evp",
-      pixKey: PIX_KEY,
-      logoDataUrl: null,
-      nextQuoteNumber: 43,
-      createdAt: created,
-      updatedAt: created,
-    },
-    ...overrides,
-  };
-}
 
 describe("buildQuoteView", () => {
   it("pads the quote number and builds the public URL without a double slash", () => {

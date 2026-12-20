@@ -9,3 +9,9 @@ export async function pixQrSvg(payload: string): Promise<string> {
     color: { dark: "#0f172a", light: "#ffffff" },
   });
 }
+
+/** The QR Code as a data URL, for an <img> with alt text. */
+export async function pixQrDataUrl(payload: string): Promise<string> {
+  const svg = await pixQrSvg(payload);
+  return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+}
