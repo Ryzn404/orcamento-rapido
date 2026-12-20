@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader, PageSkeleton } from "@/components/ui/card";
 import { requireUser } from "@/server/session";
+
+export const metadata: Metadata = { title: "Orçamentos" };
 
 async function Dashboard() {
   const user = await requireUser();

@@ -23,11 +23,14 @@ export default function PanelLayout({ children }: LayoutProps<"/painel">) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:h-16 sm:flex-nowrap sm:py-0">
           <a href="/painel" className="shrink-0 rounded-lg" aria-label="Orçamento Rápido — início">
             <BrandMark />
           </a>
-          <nav aria-label="Principal" className="-mx-1 flex flex-1 gap-1 overflow-x-auto px-1">
+          <nav
+            aria-label="Principal"
+            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
+          >
             <NavLink href="/painel" exact>
               Orçamentos
             </NavLink>
@@ -35,9 +38,11 @@ export default function PanelLayout({ children }: LayoutProps<"/painel">) {
             <NavLink href="/painel/clientes">Clientes</NavLink>
             <NavLink href="/painel/perfil">Perfil</NavLink>
           </nav>
-          <Suspense fallback={null}>
-            <UserMenu />
-          </Suspense>
+          <div className="ml-auto sm:ml-0">
+            <Suspense fallback={null}>
+              <UserMenu />
+            </Suspense>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
