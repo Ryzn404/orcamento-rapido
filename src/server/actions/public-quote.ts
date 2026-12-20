@@ -1,0 +1,52 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db/client";
+import { QuoteTransitionError } from "@/domain/quote-status";
+import { approveSchema, changesSchema } from "@/domain/schemas";
+import { fieldErrors, formValues, type FormState } from "@/lib/form";
+import { NotFoundError } from "@/server/errors";
+import { approveByToken, recordViewByToken, requestChangesByToken } from "@/server/repositories/quotes";
+import { getCurrentUser } from "@/server/session";
+
+function publicErrorMessage(error: unknown): string {
+  if (error instanceof QuoteTransitionError) return error.message;
+  if (error instanceof NotFoundError) return "Orçamento não encontrado.";
+  console.error(error);
+  return "Não foi possível concluir agora. Tente de novo em instantes.";
+}
+
+/**
+ * Called by <RecordView> from the browser, never during the server render, so link previews
+ * (WhatsApp fetches the URL) do not count as a view. The logged-in owner does not count either.
+ */
+export async function recordQuoteView(token: string): Promise<void> {
+  const viewer = await getCurrentUser();
+  await recordViewByToken(getDb(), token, new Date(), viewer?.id ?? null);
+}
+
+export async function approveQuoteAction(token: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData, ["name"]);
+  const parsed = approveSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  try {
+    await approveByToken(getDb(), token, parsed.data.name, new Date());
+  } catch (error) {
+    return { message: publicErrorMessage(error), values };
+  }
+  revalidatePath(`/o/${token}`);
+  return { success: "Orçamento aprovado. Obrigado!" };
+}
+
+export async function requestChangesAction(token: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData, ["message"]);
+  const parsed = changesSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  try {
+    await requestChangesByToken(getDb(), token, parsed.data.message, new Date());
+  } catch (error) {
+    return { message: publicErrorMessage(error), values };
+  }
+  revalidatePath(`/o/${token}`);
+  return { success: "Pedido de ajuste enviado ao prestador." };
+}
