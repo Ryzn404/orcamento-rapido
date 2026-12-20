@@ -1,8 +1,16 @@
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand";
+import { NavAnchor } from "@/components/nav-anchor";
 import { NavLink } from "@/components/nav-link";
 import { getCurrentUser } from "@/server/session";
 import { signOut } from "@/server/actions/auth";
+
+const NAV_ITEMS = [
+  { href: "/painel", label: "Orçamentos", exact: true },
+  { href: "/painel/catalogo", label: "Catálogo", exact: false },
+  { href: "/painel/clientes", label: "Clientes", exact: false },
+  { href: "/painel/perfil", label: "Perfil", exact: false },
+];
 
 async function UserMenu() {
   const user = await getCurrentUser();
@@ -31,12 +39,21 @@ export default function PanelLayout({ children }: LayoutProps<"/painel">) {
             aria-label="Principal"
             className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
           >
-            <NavLink href="/painel" exact>
-              Orçamentos
-            </NavLink>
-            <NavLink href="/painel/catalogo">Catálogo</NavLink>
-            <NavLink href="/painel/clientes">Clientes</NavLink>
-            <NavLink href="/painel/perfil">Perfil</NavLink>
+            {/* usePathname() is runtime data on dynamic routes (/painel/orcamentos/[id]);
+                the fallback keeps the same links, so the header does not jump */}
+            <Suspense
+              fallback={NAV_ITEMS.map((item) => (
+                <NavAnchor key={item.href} href={item.href} active={false}>
+                  {item.label}
+                </NavAnchor>
+              ))}
+            >
+              {NAV_ITEMS.map((item) => (
+                <NavLink key={item.href} href={item.href} exact={item.exact}>
+                  {item.label}
+                </NavLink>
+              ))}
+            </Suspense>
           </nav>
           <div className="ml-auto sm:ml-0">
             <Suspense fallback={null}>
