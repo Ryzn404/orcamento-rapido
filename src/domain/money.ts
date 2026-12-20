@@ -93,3 +93,9 @@ export function divRoundHalfUp(numerator: bigint, denominator: bigint): bigint {
 export function lineTotalCents(quantityMilli: number, unitPriceCents: number): number {
   return Number(divRoundHalfUp(BigInt(quantityMilli) * BigInt(unitPriceCents), 1000n));
 }
+
+/** 8500 → "85,00": cents as typed in a pt-BR form field (no thousands separator, integer-only). */
+export function centsToInput(cents: number): string {
+  const digits = String(Math.trunc(Math.abs(cents))).padStart(3, "0");
+  return `${cents < 0 ? "-" : ""}${digits.slice(0, -2)},${digits.slice(-2)}`;
+}

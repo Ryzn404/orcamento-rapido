@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  centsToInput,
   formatBRL,
   formatPercent,
   formatQuantity,
@@ -103,5 +104,20 @@ describe("lineTotalCents", () => {
     // Math.round(99999501 * 99999999 / 1000) gives 9999950000001: the product
     // is beyond 2^53 and the double rounds it. Integer math gives the right value.
     expect(lineTotalCents(99_999_501, 99_999_999)).toBe(9_999_950_000_000);
+  });
+});
+
+describe("centsToInput", () => {
+  test("writes cents as a pt-BR form value without thousands separators", () => {
+    expect(centsToInput(8500)).toBe("85,00");
+    expect(centsToInput(5)).toBe("0,05");
+    expect(centsToInput(0)).toBe("0,00");
+    expect(centsToInput(123456789)).toBe("1234567,89");
+  });
+
+  test("round-trips through parseBRL", () => {
+    for (const cents of [1, 99, 1850, 100000, 9_999_950_000_000]) {
+      expect(parseBRL(centsToInput(cents))).toBe(cents);
+    }
   });
 });
