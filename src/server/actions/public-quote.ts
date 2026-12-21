@@ -16,6 +16,12 @@ function publicErrorMessage(error: unknown): string {
   return "Não foi possível concluir agora. Tente de novo em instantes.";
 }
 
+/** An answer to an outdated version also refreshes the page, so the client sees the new values. */
+function refusedAnswer(error: unknown, token: string, values: FormState["values"]): FormState {
+  if (error instanceof QuoteTransitionError && error.code === "stale") revalidatePath(`/o/${token}`);
+  return { message: publicErrorMessage(error), values };
+}
+
 /**
  * Called by <RecordView> from the browser, never during the server render, so link previews
  * (WhatsApp fetches the URL) do not count as a view. The logged-in owner does not count either.
@@ -25,27 +31,39 @@ export async function recordQuoteView(token: string): Promise<void> {
   await recordViewByToken(getDb(), token, new Date(), viewer?.id ?? null);
 }
 
-export async function approveQuoteAction(token: string, _state: FormState, formData: FormData): Promise<FormState> {
+/** `seenSentAt`: send date (ms) of the version on the client's screen. */
+export async function approveQuoteAction(
+  token: string,
+  seenSentAt: number,
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const values = formValues(formData, ["name"]);
   const parsed = approveSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
   try {
-    await approveByToken(getDb(), token, parsed.data.name, new Date());
+    await approveByToken(getDb(), token, parsed.data.name, new Date(), new Date(seenSentAt));
   } catch (error) {
-    return { message: publicErrorMessage(error), values };
+    return refusedAnswer(error, token, values);
   }
   revalidatePath(`/o/${token}`);
   return { success: "Orçamento aprovado. Obrigado!" };
 }
 
-export async function requestChangesAction(token: string, _state: FormState, formData: FormData): Promise<FormState> {
+/** `seenSentAt`: send date (ms) of the version on the client's screen. */
+export async function requestChangesAction(
+  token: string,
+  seenSentAt: number,
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const values = formValues(formData, ["message"]);
   const parsed = changesSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
   try {
-    await requestChangesByToken(getDb(), token, parsed.data.message, new Date());
+    await requestChangesByToken(getDb(), token, parsed.data.message, new Date(), new Date(seenSentAt));
   } catch (error) {
-    return { message: publicErrorMessage(error), values };
+    return refusedAnswer(error, token, values);
   }
   revalidatePath(`/o/${token}`);
   return { success: "Pedido de ajuste enviado ao prestador." };

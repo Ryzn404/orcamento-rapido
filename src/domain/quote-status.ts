@@ -47,7 +47,7 @@ export type QuotePatch = Partial<{
   paidAt: Date;
 }>;
 
-export type TransitionErrorCode = "not_allowed" | "expired" | "invalid_input";
+export type TransitionErrorCode = "not_allowed" | "expired" | "invalid_input" | "stale";
 
 export class QuoteTransitionError extends Error {
   constructor(

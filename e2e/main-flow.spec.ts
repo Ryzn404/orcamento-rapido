@@ -89,3 +89,28 @@ test("the PDF download leaves the quote page working", async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^orcamento-\d{4}\.pdf$/);
   await sendQuote(page);
 });
+
+test("the client cannot approve values that changed after they opened the page", async ({ page, browser }) => {
+  const { publicUrl } = await createSentQuote(page);
+  const clientContext = await newClientContext(browser);
+  const client = await clientContext.newPage();
+  await client.goto(publicUrl);
+  await expect(h1(client)).toContainText("Orçamento nº");
+
+  // The provider doubles the quantity while the client has the page open
+  await page.getByRole("link", { name: "Editar" }).click();
+  await page.getByLabel("Quantidade").fill("2");
+  await page.getByRole("button", { name: "Salvar orçamento" }).click();
+  await expect(h1(page)).toContainText("Enviado");
+
+  await client.getByLabel("Seu nome").fill("Carla Mendes");
+  await client.getByRole("button", { name: "Aprovar orçamento" }).click();
+  await expect(client.getByText("O prestador atualizou este orçamento")).toBeVisible();
+  await expect(client.getByRole("heading", { name: "Pague o sinal com Pix" })).toHaveCount(0);
+  await expect(client.getByText(/R\$\s170,00/).first()).toBeVisible();
+
+  // Now that the new total is on screen, the client can approve it
+  await client.getByRole("button", { name: "Aprovar orçamento" }).click();
+  await expect(client.getByText(/^000201/)).toContainText("540551.00");
+  await clientContext.close();
+});
