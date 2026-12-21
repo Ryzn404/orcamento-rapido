@@ -1,0 +1,32 @@
+import { expect, type Page } from "@playwright/test";
+
+export async function loginAsDemo(page: Page) {
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Entrar com a conta de demonstração" }).click();
+  await expect(page).toHaveURL(/\/painel/);
+}
+
+/** Creates a quote for Carla Mendes (1 outlet, R$ 85,00), sends it, and returns its ids. */
+export async function createSentQuote(page: Page): Promise<{ id: string; publicUrl: string }> {
+  if (!/\/painel/.test(page.url())) await loginAsDemo(page);
+  await page.goto("/painel");
+  await page.getByRole("link", { name: "Novo orçamento" }).first().click();
+  await expect(page).toHaveURL(/\/painel\/orcamentos\/novo/);
+
+  await page.getByLabel("Cliente", { exact: true }).selectOption({ label: "Carla Mendes" });
+
+  const catalog = page.getByLabel("Adicionar do catálogo");
+  const value = await catalog.locator("option", { hasText: "Instalação de tomada" }).getAttribute("value");
+  await catalog.selectOption(value!);
+
+  await expect(page.getByRole("region", { name: "Resumo do orçamento" })).toContainText(/R\$\s85,00/);
+  await page.getByRole("button", { name: "Salvar orçamento" }).click();
+
+  await page.getByRole("button", { name: "Enviar ao cliente" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Enviado");
+
+  const id = page.url().match(/\/painel\/orcamentos\/([^/?#]+)/)![1];
+  const publicUrl = (await page.getByText(/\/o\/[\w-]{32}$/).first().innerText()).trim();
+  expect(publicUrl).toMatch(/\/o\/[\w-]{32}$/);
+  return { id, publicUrl };
+}
