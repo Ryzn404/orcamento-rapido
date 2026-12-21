@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PublicQuoteStatus } from "@/components/public-quote-status";
@@ -17,6 +18,9 @@ import { getQuoteByToken } from "@/server/repositories/quotes";
 export const metadata: Metadata = { title: "Orçamento", robots: { index: false, follow: false } };
 
 async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) {
+  // Request time only: the quote changes with every approval, so neither its data nor
+  // `new Date()` may end up in a prerender.
+  await io();
   const { token } = await params;
   const [quote, appUrl] = await Promise.all([getQuoteByToken(getDb(), token), getAppUrl()]);
   if (!quote) notFound();
