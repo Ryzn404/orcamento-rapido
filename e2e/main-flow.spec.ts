@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser } from "@playwright/test";
-import { createSentQuote } from "./helpers";
+import { createDraftQuote, createSentQuote, sendQuote } from "./helpers";
 
 const h1 = (page: import("@playwright/test").Page) => page.getByRole("heading", { level: 1 });
 
@@ -80,4 +80,12 @@ test("client asks for changes, provider resends", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Salvar orçamento" }).click();
   await expect(h1(page)).toContainText("Enviado");
   await clientContext.close();
+});
+
+test("the PDF download leaves the quote page working", async ({ page }) => {
+  await createDraftQuote(page);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar PDF" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^orcamento-\d{4}\.pdf$/);
+  await sendQuote(page);
 });

@@ -57,10 +57,12 @@ function WhatsappButton({ url }: { url: string | null }) {
 /** Actions available for the quote's effective status. */
 export function QuoteActions({ view }: { view: QuoteView }) {
   const id = view.id;
+  // A plain link: the router would take the PDF address as the current page and post the next
+  // server action to it.
   const pdf = (
-    <ButtonLink href={`/painel/orcamentos/${id}/pdf`} variant="secondary" prefetch={false}>
+    <a href={`/painel/orcamentos/${id}/pdf`} className={buttonClass("secondary")}>
       Baixar PDF
-    </ButtonLink>
+    </a>
   );
   const edit = (label = "Editar") => (
     <ButtonLink href={`/painel/orcamentos/${id}/editar`} variant="secondary">
