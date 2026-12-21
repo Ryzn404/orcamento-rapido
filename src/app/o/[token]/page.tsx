@@ -25,6 +25,8 @@ async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) 
   const [quote, appUrl] = await Promise.all([getQuoteByToken(getDb(), token), getAppUrl()]);
   if (!quote) notFound();
   const view = buildQuoteView(quote, new Date(), appUrl);
+  // The version on screen: an answer is refused if the provider edits the quote after this.
+  const version = view.sentAt?.getTime() ?? 0;
   const qrSrc = view.depositPix ? await pixQrDataUrl(view.depositPix.payload) : null;
   const { provider } = view;
   const canAskWhatsapp = (view.status === "sent" || view.status === "viewed") && provider.whatsappUrl;
@@ -68,8 +70,8 @@ async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) 
         view={view}
         token={token}
         qrSrc={qrSrc}
-        approve={approveQuoteAction.bind(null, token)}
-        requestChanges={requestChangesAction.bind(null, token)}
+        approve={approveQuoteAction.bind(null, token, version)}
+        requestChanges={requestChangesAction.bind(null, token, version)}
       />
 
       <div className="flex flex-wrap gap-3">

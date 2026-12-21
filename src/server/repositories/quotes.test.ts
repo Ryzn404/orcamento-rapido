@@ -52,6 +52,11 @@ async function setup() {
   return { userId, clientId };
 }
 
+/** The version the client has on screen, identified by its send date. */
+async function seenSentAt(token: string): Promise<Date> {
+  return (await getQuoteByToken(db, token))!.sentAt!;
+}
+
 describe("createQuote", () => {
   test("numbers quotes sequentially per provider", async () => {
     const a = await setup();
@@ -139,19 +144,40 @@ describe("life cycle", () => {
     const { userId, clientId } = await setup();
     const quote = await createQuote(db, userId, input(clientId), now);
     await sendQuote(db, userId, quote.id, now);
-    await approveByToken(db, quote.publicToken, "Carla Mendes", now);
-    await expect(approveByToken(db, quote.publicToken, "Outra Pessoa", now)).rejects.toBeInstanceOf(
+    await approveByToken(db, quote.publicToken, "Carla Mendes", now, await seenSentAt(quote.publicToken));
+    await expect(approveByToken(db, quote.publicToken, "Outra Pessoa", now, await seenSentAt(quote.publicToken))).rejects.toBeInstanceOf(
       QuoteTransitionError,
     );
     const stored = await getQuoteByToken(db, quote.publicToken);
     expect(stored).toMatchObject({ status: "approved", approvedByName: "Carla Mendes", approvedAt: now });
   });
 
+  test("refuses an answer to a version the client did not see", async () => {
+    const { userId, clientId } = await setup();
+    const quote = await createQuote(db, userId, input(clientId), now);
+    await sendQuote(db, userId, quote.id, now);
+    const seen = await seenSentAt(quote.publicToken);
+    const later = new Date(now.getTime() + DAY);
+    const items = input(clientId).items.map((item) => ({ ...item, unitPriceCents: item.unitPriceCents * 2 }));
+    await updateQuote(db, userId, quote.id, input(clientId, { items }), later);
+
+    await expect(approveByToken(db, quote.publicToken, "Carla", later, seen)).rejects.toMatchObject({ code: "stale" });
+    await expect(requestChangesByToken(db, quote.publicToken, "Ajuste", later, seen)).rejects.toMatchObject({
+      code: "stale",
+    });
+    expect((await getQuoteByToken(db, quote.publicToken))?.status).toBe("sent");
+
+    const current = await seenSentAt(quote.publicToken);
+    await expect(approveByToken(db, quote.publicToken, "Carla", later, current)).resolves.toMatchObject({
+      status: "approved",
+    });
+  });
+
   test("editing a quote with changes requested sends it again with the new values", async () => {
     const { userId, clientId } = await setup();
     const quote = await createQuote(db, userId, input(clientId), now);
     await sendQuote(db, userId, quote.id, now);
-    await requestChangesByToken(db, quote.publicToken, "Pode tirar a fiação?", now);
+    await requestChangesByToken(db, quote.publicToken, "Pode tirar a fiação?", now, await seenSentAt(quote.publicToken));
     const later = new Date(now.getTime() + DAY);
     const items = input(clientId).items.slice(0, 1);
     const updated = await updateQuote(db, userId, quote.id, input(clientId, { items, discount: null }), later);
@@ -165,7 +191,7 @@ describe("life cycle", () => {
     const quote = await createQuote(db, userId, input(clientId), now);
     await sendQuote(db, userId, quote.id, now);
     await expect(markQuotePaid(db, userId, quote.id, now)).rejects.toBeInstanceOf(QuoteTransitionError);
-    await approveByToken(db, quote.publicToken, "Carla", now);
+    await approveByToken(db, quote.publicToken, "Carla", now, await seenSentAt(quote.publicToken));
     await expect(updateQuote(db, userId, quote.id, input(clientId), now)).rejects.toBeInstanceOf(QuoteTransitionError);
     const paid = await markQuotePaid(db, userId, quote.id, now);
     expect(paid.status).toBe("paid");
@@ -198,16 +224,16 @@ describe("dashboard queries", () => {
 
     const approvedNow = await createQuote(db, userId, input(clientId), now);
     await sendQuote(db, userId, approvedNow.id, now);
-    await approveByToken(db, approvedNow.publicToken, "Carla", now);
+    await approveByToken(db, approvedNow.publicToken, "Carla", now, await seenSentAt(approvedNow.publicToken));
 
     const paidNow = await createQuote(db, userId, input(clientId, { discount: null }), now);
     await sendQuote(db, userId, paidNow.id, now);
-    await approveByToken(db, paidNow.publicToken, "Carla", now);
+    await approveByToken(db, paidNow.publicToken, "Carla", now, await seenSentAt(paidNow.publicToken));
     await markQuotePaid(db, userId, paidNow.id, now);
 
     const approvedLastMonth = await createQuote(db, userId, input(clientId), lastMonth);
     await sendQuote(db, userId, approvedLastMonth.id, lastMonth);
-    await approveByToken(db, approvedLastMonth.publicToken, "Carla", lastMonth);
+    await approveByToken(db, approvedLastMonth.publicToken, "Carla", lastMonth, await seenSentAt(approvedLastMonth.publicToken));
 
     const expiredList = await listQuotes(db, userId, { status: "expired" }, now);
     expect(expiredList.map((q) => q.id)).toEqual([expired.id]);

@@ -150,17 +150,11 @@ export async function updateQuote(db: Db, userId: string, id: string, input: Quo
 }
 
 /** Applies a patch only if the status did not change meanwhile (double clicks, two tabs). */
-async function applyPatch(
-  db: Db,
-  quote: Quote,
-  patch: QuotePatch,
-  now: Date,
-  expectedStatuses = [quote.status],
-): Promise<Quote> {
+async function applyPatch(db: Db, quote: Quote, patch: QuotePatch, now: Date): Promise<Quote> {
   const [row] = await db
     .update(quotes)
     .set({ ...patch, updatedAt: now })
-    .where(and(eq(quotes.id, quote.id), inArray(quotes.status, expectedStatuses)))
+    .where(and(eq(quotes.id, quote.id), eq(quotes.status, quote.status)))
     .returning();
   if (!row) throw new QuoteTransitionError("not_allowed", "Este orçamento acabou de mudar. Recarregue a página.");
   return row;
@@ -229,14 +223,45 @@ export async function recordViewByToken(
   return rows.length > 0;
 }
 
-export async function approveByToken(db: Db, token: string, name: string, now: Date): Promise<Quote> {
-  const quote = await findPublic(db, token);
-  return applyPatch(db, quote, approve(quote, name, now), now, ["sent", "viewed"]);
+/**
+ * Records the client's answer only if the quote is still the version on their screen, identified
+ * by its send date: an edit sends the quote again, so nobody approves values they did not see.
+ */
+async function applyAnswer(db: Db, quote: Quote, patch: QuotePatch, now: Date, seenSentAt: Date): Promise<Quote> {
+  const [row] = await db
+    .update(quotes)
+    .set({ ...patch, updatedAt: now })
+    .where(and(eq(quotes.id, quote.id), inArray(quotes.status, ["sent", "viewed"]), eq(quotes.sentAt, seenSentAt)))
+    .returning();
+  if (!row) {
+    throw new QuoteTransitionError(
+      "stale",
+      "O prestador atualizou este orçamento. Confira os novos valores antes de responder.",
+    );
+  }
+  return row;
 }
 
-export async function requestChangesByToken(db: Db, token: string, message: string, now: Date): Promise<Quote> {
+export async function approveByToken(
+  db: Db,
+  token: string,
+  name: string,
+  now: Date,
+  seenSentAt: Date,
+): Promise<Quote> {
   const quote = await findPublic(db, token);
-  return applyPatch(db, quote, requestChanges(quote, message, now), now, ["sent", "viewed"]);
+  return applyAnswer(db, quote, approve(quote, name, now), now, seenSentAt);
+}
+
+export async function requestChangesByToken(
+  db: Db,
+  token: string,
+  message: string,
+  now: Date,
+  seenSentAt: Date,
+): Promise<Quote> {
+  const quote = await findPublic(db, token);
+  return applyAnswer(db, quote, requestChanges(quote, message, now), now, seenSentAt);
 }
 
 export type QuoteListItem = Pick<
