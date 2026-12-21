@@ -12,7 +12,7 @@ import { formatDateBR } from "@/domain/dates";
 import { getAppUrl } from "@/lib/app-url";
 import { approveQuoteAction, requestChangesAction } from "@/server/actions/public-quote";
 import { pixQrDataUrl } from "@/server/pix-qr";
-import { buildQuoteView } from "@/server/quote-view";
+import { buildQuoteView, publicQuoteView } from "@/server/quote-view";
 import { getQuoteByToken } from "@/server/repositories/quotes";
 
 export const metadata: Metadata = { title: "Orçamento", robots: { index: false, follow: false } };
@@ -24,7 +24,7 @@ async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) 
   const { token } = await params;
   const [quote, appUrl] = await Promise.all([getQuoteByToken(getDb(), token), getAppUrl()]);
   if (!quote) notFound();
-  const view = buildQuoteView(quote, new Date(), appUrl);
+  const view = publicQuoteView(buildQuoteView(quote, new Date(), appUrl));
   // The version on screen: an answer is refused if the provider edits the quote after this.
   const version = view.sentAt?.getTime() ?? 0;
   const qrSrc = view.depositPix ? await pixQrDataUrl(view.depositPix.payload) : null;

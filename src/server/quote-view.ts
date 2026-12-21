@@ -77,6 +77,11 @@ export function initialsOf(name: string): string {
   return (words[0][0] + last).toLocaleUpperCase("pt-BR");
 }
 
+/** What the public link may show: the client's contacts stay with the provider. */
+export function publicQuoteView(view: QuoteView): QuoteView {
+  return { ...view, client: { ...view.client, whatsappLabel: null, email: null }, clientWhatsappUrl: null };
+}
+
 export function buildQuoteView(quote: QuoteWithRelations, now: Date, appUrl: string): QuoteView {
   const { profile, client } = quote;
   const status = effectiveStatus(quote, now);

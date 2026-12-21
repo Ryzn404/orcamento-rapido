@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseEmv } from "@/domain/pix/br-code";
 import { PIX_KEY, quoteFixture as fixture } from "@/test/quote-fixture";
-import { buildQuoteView, initialsOf } from "./quote-view";
+import { buildQuoteView, initialsOf, publicQuoteView } from "./quote-view";
 
 const NOW = new Date("2026-12-19T15:00:00Z");
 const APP = "https://app.example";
@@ -90,5 +90,17 @@ describe("initialsOf", () => {
     expect(initialsOf("José da Silva")).toBe("JS");
     expect(initialsOf("  marina  ")).toBe("M");
     expect(initialsOf("")).toBe("?");
+  });
+});
+
+describe("publicQuoteView", () => {
+  it("keeps the client's contact details out of the public link", () => {
+    const quote = fixture({ client: { ...fixture().client, email: "ana@example.com" } });
+    const full = buildQuoteView(quote, NOW, APP);
+    expect(full.client).toMatchObject({ whatsappLabel: "(11) 98765-4321", email: "ana@example.com" });
+    const view = publicQuoteView(full);
+    expect(view.client).toEqual({ name: "Ana Souza", whatsappLabel: null, email: null });
+    expect(view.clientWhatsappUrl).toBeNull();
+    expect(view.provider).toEqual(full.provider);
   });
 });
