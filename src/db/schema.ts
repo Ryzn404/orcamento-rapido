@@ -85,6 +85,13 @@ export const verification = sqliteTable(
 // Domain tables. Money in integer cents, quantities in thousandths.
 // ---------------------------------------------------------------------------
 
+/** Wrong passwords in the current window. The key is a digest: no e-mail or address is kept here. */
+export const loginAttempts = sqliteTable("login_attempt", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at").notNull(),
+});
+
 export const providerProfiles = sqliteTable("provider_profile", {
   userId: text("user_id")
     .primaryKey()
