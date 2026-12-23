@@ -1,5 +1,5 @@
 import { Document, Image, Link, Page, StyleSheet, Text, View, type TextProps } from "@react-pdf/renderer";
-import { formatDateBR } from "@/domain/dates";
+import { formatDateBR, formatDays } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { QuoteView } from "@/server/quote-view";
 import { breakLongWord, toPdfText } from "./pdf-text";
@@ -87,7 +87,7 @@ function UserText({ children, longestWord, ...props }: Omit<TextProps, "children
 
 function validityText(view: QuoteView): string {
   if (view.expiresAt) return `Válido até ${formatDateBR(view.expiresAt)}`;
-  return `Validade de ${view.validityDays} dias a partir do envio`;
+  return `Validade de ${formatDays(view.validityDays)} a partir do envio`;
 }
 
 function statusText(view: QuoteView): string | null {
@@ -99,7 +99,7 @@ function statusText(view: QuoteView): string | null {
 }
 
 function onlineTitle(view: QuoteView): string {
-  return view.status === "approved" || view.status === "paid" ? "Veja o orçamento online" : "Veja e aprove online";
+  return view.status === "sent" || view.status === "viewed" ? "Veja e aprove online" : "Veja o orçamento online";
 }
 
 function pixNote(view: QuoteView): string | null {

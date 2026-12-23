@@ -1,5 +1,5 @@
 import { formatBRL, formatPercent } from "@/domain/money";
-import { formatDateBR } from "@/domain/dates";
+import { formatDateBR, formatDays } from "@/domain/dates";
 import type { QuoteView } from "@/server/quote-view";
 import { Card } from "@/components/ui/card";
 
@@ -58,7 +58,7 @@ export function QuoteSummary({ view }: { view: QuoteView }) {
         <p>
           {view.expiresAt
             ? `Válido até ${formatDateBR(view.expiresAt)}.`
-            : `Validade de ${view.validityDays} dias, contada a partir do envio.`}
+            : `Validade de ${formatDays(view.validityDays)}, contada a partir do envio.`}
         </p>
         {view.terms ? (
           <div>

@@ -46,7 +46,7 @@ describe("quoteWhatsappMessage", () => {
       url: "https://exemplo.test/o/abc",
     });
     expect(message).toBe(
-      "Olá, Carla! Aqui é da Elétrica Duarte. Segue o orçamento nº 0042, no valor de R$\u00a01.234,56, válido até 03/01/2027: https://exemplo.test/o/abc",
+      "Olá, Carla! Segue o orçamento nº 0042 de Elétrica Duarte, no valor de R$\u00a01.234,56, válido até 03/01/2027: https://exemplo.test/o/abc",
     );
   });
 

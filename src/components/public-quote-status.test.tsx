@@ -37,6 +37,12 @@ describe("PublicQuoteStatus", () => {
     expect(screen.getByText(/vai entrar em contato para combinar o pagamento/)).toBeTruthy();
   });
 
+  it("approved with a total of zero: does not talk about a payment", () => {
+    renderStatus({ status: "approved", approvedAt: NOW, approvedByName: "Ana Souza", totalCents: 0, depositCents: 0 });
+    expect(screen.queryByText(/pagamento/)).toBeNull();
+    expect(screen.getByText("O prestador vai entrar em contato com você.")).toBeTruthy();
+  });
+
   it("changes_requested: shows the message", () => {
     renderStatus({ status: "changes_requested", changesRequestedAt: NOW, changesRequestMessage: "Trocar a tomada" });
     expect(screen.getByText(/Você pediu um ajuste em/)).toBeTruthy();

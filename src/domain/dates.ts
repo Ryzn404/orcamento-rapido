@@ -38,6 +38,11 @@ export function formatDateTimeBR(date: Date): string {
   return `${dateFormat.format(date)} às ${timeFormat.format(date)}`;
 }
 
+/** "1 dia", "15 dias" */
+export function formatDays(days: number): string {
+  return `${days} ${days === 1 ? "dia" : "dias"}`;
+}
+
 export function monthNameBR(date: Date): string {
   return monthFormat.format(date);
 }
