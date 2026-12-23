@@ -21,7 +21,14 @@ export function ServiceForm({ service }: { service?: ServiceFormService }) {
       <StateForm state={state} action={action} className="mt-4 space-y-4">
         {service ? <input type="hidden" name="id" value={service.id} /> : null}
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
-          <TextField label="Nome do serviço" name="name" required defaultValue={v?.name ?? service?.name} error={errors.name} />
+          <TextField
+            label="Nome do serviço"
+            name="name"
+            required
+            autoFocus={Boolean(service)} // "Editar" was pressed in the list below
+            defaultValue={v?.name ?? service?.name}
+            error={errors.name}
+          />
           <TextField
             label="Unidade"
             name="unit"
