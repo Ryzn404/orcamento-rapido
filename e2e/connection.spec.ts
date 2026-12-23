@@ -63,7 +63,7 @@ test("an unexpected failure shows a page in Portuguese that can be tried again",
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Clientes" }).click();
   await expect(page.getByRole("heading", { name: "Algo deu errado" })).toBeVisible();
 
-  await page.unroute(/\/painel\/clientes/, cut);
+  await page.unrouteAll({ behavior: "wait" });
   await page.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(page.getByText("Carla Mendes").filter({ visible: true })).toBeVisible();
 });
