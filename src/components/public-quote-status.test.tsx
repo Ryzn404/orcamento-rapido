@@ -12,10 +12,11 @@ afterEach(cleanup);
 const NOW = new Date("2026-12-19T15:00:00Z");
 const noop = async () => ({});
 
-function renderStatus(overrides: Parameters<typeof quoteFixture>[0], qrSrc: string | null = null) {
+function status(overrides: Parameters<typeof quoteFixture>[0], qrSrc: string | null = null) {
   const view = buildQuoteView(quoteFixture(overrides), NOW, "https://app.example");
-  return render(<PublicQuoteStatus view={view} token="tok123" qrSrc={qrSrc} approve={noop} requestChanges={noop} />);
+  return <PublicQuoteStatus view={view} token="tok123" qrSrc={qrSrc} approve={noop} requestChanges={noop} />;
 }
+const renderStatus = (...args: Parameters<typeof status>) => render(status(...args));
 
 describe("PublicQuoteStatus", () => {
   it("sent: offers approval and adjustment request", () => {
@@ -55,6 +56,21 @@ describe("PublicQuoteStatus", () => {
     expect(screen.getByText(/Este orçamento expirou em/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Falar com Elétrica Duarte no WhatsApp/ }).getAttribute("href")).toContain("wa.me");
     expect(screen.queryByRole("button", { name: "Aprovar orçamento" })).toBeNull();
+  });
+
+  it("takes the focus to the result when the answer replaces the forms", () => {
+    const { rerender } = renderStatus({ status: "sent" });
+    rerender(status({ status: "viewed" }));
+    expect(document.activeElement).toBe(document.body);
+
+    rerender(status({ status: "approved", approvedAt: NOW, approvedByName: "Ana Souza" }));
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Resposta ao orçamento" }));
+    expect(document.activeElement?.textContent).toContain("Orçamento aprovado por Ana Souza");
+  });
+
+  it("does not take the focus when the page opens already answered", () => {
+    renderStatus({ status: "paid", paidAt: NOW, approvedAt: NOW, approvedByName: "Ana Souza" });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("paid: shows the confirmation", () => {
