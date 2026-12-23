@@ -29,20 +29,19 @@ async function CatalogContent({ searchParams }: Pick<PageProps<"/painel/catalogo
           </Card>
         ) : (
           <Card>
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 md:grid md:grid-cols-[minmax(0,1fr)_8rem_9rem_auto_auto] md:gap-x-4">
               <li
                 aria-hidden
-                className="hidden grid-cols-[1fr_8rem_9rem_14rem] gap-4 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid"
+                className="col-span-full hidden grid-cols-subgrid px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid"
               >
                 <span>Serviço</span>
                 <span>Unidade</span>
                 <span className="text-right">Preço</span>
-                <span />
               </li>
               {services.map((service) => (
                 <li
                   key={service.id}
-                  className="flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-[1fr_8rem_9rem_14rem] md:items-center md:gap-4"
+                  className="col-span-full flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-subgrid md:items-center"
                 >
                   <span className="wrap-anywhere font-medium text-slate-900">{service.name}</span>
                   <span className="wrap-anywhere text-sm text-slate-600">
@@ -50,12 +49,11 @@ async function CatalogContent({ searchParams }: Pick<PageProps<"/painel/catalogo
                     {service.unit}
                   </span>
                   <span className="text-sm font-medium text-slate-900 md:text-right">{formatBRL(service.defaultPriceCents)}</span>
-                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 md:contents">
                     <ButtonLink
                       href={`/painel/catalogo?editar=${service.id}`}
                       variant="secondary"
                       aria-label={`Editar ${service.name}`}
-                     
                     >
                       Editar
                     </ButtonLink>

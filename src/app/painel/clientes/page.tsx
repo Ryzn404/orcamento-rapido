@@ -41,25 +41,24 @@ async function ClientsContent({ searchParams }: Pick<PageProps<"/painel/clientes
           </Card>
         ) : (
           <Card>
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 md:grid md:grid-cols-[minmax(0,1.4fr)_10rem_minmax(0,1.2fr)_auto_auto] md:gap-x-4">
               <li
                 aria-hidden
-                className="hidden grid-cols-[1.4fr_10rem_1.2fr_14rem] gap-4 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid"
+                className="col-span-full hidden grid-cols-subgrid px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid"
               >
                 <span>Nome</span>
                 <span>WhatsApp</span>
                 <span>E-mail</span>
-                <span />
               </li>
               {clients.map((client) => (
                 <li
                   key={client.id}
-                  className="flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-[1.4fr_10rem_1.2fr_14rem] md:items-center md:gap-4"
+                  className="col-span-full flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-subgrid md:items-center"
                 >
                   <span className="wrap-anywhere font-medium text-slate-900">{client.name}</span>
                   <span className="text-sm text-slate-600">{client.whatsapp ? formatPhone(client.whatsapp) : "—"}</span>
                   <span className="break-all text-sm text-slate-600">{client.email ?? "—"}</span>
-                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 md:contents">
                     <ButtonLink
                       href={`/painel/clientes?editar=${client.id}`}
                       variant="secondary"
