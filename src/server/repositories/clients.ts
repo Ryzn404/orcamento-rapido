@@ -31,7 +31,7 @@ export async function updateClient(db: Db, userId: string, id: string, input: Cl
 }
 
 export async function deleteClient(db: Db, userId: string, id: string): Promise<void> {
-  const [usage] = await db.select({ total: count() }).from(quotes).where(eq(quotes.clientId, id));
+  const [usage] = await db.select({ total: count() }).from(quotes).where(and(eq(quotes.clientId, id), eq(quotes.userId, userId)));
   if (usage && usage.total > 0) throw new ClientHasQuotesError();
   const rows = await db
     .delete(clients)
