@@ -1,5 +1,6 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
+// The ids come from useId: Next keeps visited pages in the document, and "name" exists in many of them.
 type FieldProps = {
   label: string;
   name: string;
@@ -10,7 +11,7 @@ type FieldProps = {
 
 export function controlClass(error?: string): string {
   return (
-    "mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm " +
+    "mt-1 block w-full scroll-my-24 rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm " +
     "placeholder:text-slate-400 disabled:bg-slate-100 " +
     (error ? "border-rose-400" : "border-slate-300")
   );
@@ -55,9 +56,9 @@ export function TextField({
   error,
   hint,
   className,
-  id = name,
   ...input
-}: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+}: FieldProps & Omit<ComponentProps<"input">, "id">) {
+  const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
       <input
@@ -78,10 +79,10 @@ export function SelectField({
   error,
   hint,
   className,
-  id = name,
   children,
   ...select
-}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
+}: FieldProps & Omit<ComponentProps<"select">, "id">) {
+  const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
       <select
@@ -104,9 +105,9 @@ export function TextareaField({
   error,
   hint,
   className,
-  id = name,
   ...textarea
-}: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: FieldProps & Omit<ComponentProps<"textarea">, "id">) {
+  const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
       <textarea
