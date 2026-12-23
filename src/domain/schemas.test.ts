@@ -239,6 +239,16 @@ describe("auth forms", () => {
     });
   });
 
+  test("sign up takes an e-mail of up to 254 characters", async () => {
+    const { signUpSchema } = await import("./schemas");
+    const signUp = (length: number) => {
+      const email = `${"a".repeat(length - "@exemplo.test".length)}@exemplo.test`;
+      return signUpSchema.safeParse({ name: "Ana", email, password: "12345678" });
+    };
+    expect(signUp(254).success).toBe(true);
+    expect(issues(signUp(255))).toEqual({ email: "O e-mail pode ter no máximo 254 caracteres." });
+  });
+
   test("sign in only needs a valid e-mail and a password", async () => {
     const { signInSchema } = await import("./schemas");
     expect(signInSchema.safeParse({ email: "ana@exemplo.test", password: "x" }).success).toBe(true);

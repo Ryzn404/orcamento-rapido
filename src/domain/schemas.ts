@@ -14,6 +14,7 @@ import { calcQuoteTotals, type Discount } from "./quote-calc";
 const MAX_CENTS = 100_000_000; // R$ 1.000.000,00
 const MAX_QUANTITY_MILLI = 100_000_000; // 100.000 units
 const MAX_EMAIL_LENGTH = 254;
+const MAX_EMAIL_MESSAGE = `O e-mail pode ter no máximo ${MAX_EMAIL_LENGTH} caracteres.`;
 
 /** formatBRL with a plain space, for messages. */
 const brl = (cents: number) => formatBRL(cents).replace("\u00a0", " ");
@@ -102,7 +103,7 @@ export const clientSchema = z.object({
     const email = value.trim().toLowerCase();
     if (!email) return null;
     if (email.length > MAX_EMAIL_LENGTH) {
-      ctx.addIssue({ code: "custom", message: `O e-mail pode ter no máximo ${MAX_EMAIL_LENGTH} caracteres.` });
+      ctx.addIssue({ code: "custom", message: MAX_EMAIL_MESSAGE });
     } else if (!z.email().safeParse(email).success) {
       ctx.addIssue({ code: "custom", message: "E-mail inválido." });
     }
@@ -199,7 +200,7 @@ const email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email("E-mail inválido."));
+  .pipe(z.email("E-mail inválido.").max(MAX_EMAIL_LENGTH, MAX_EMAIL_MESSAGE));
 
 export const signUpSchema = z.object({
   name: text(2, 80, "O nome"),
