@@ -291,7 +291,7 @@ function QuoteFormFields({
                           maxLength={20}
                         />
                       </div>
-                      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[7rem_9rem_1fr_auto] sm:items-end">
+                      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[7rem_9rem_1fr_auto] sm:items-start">
                         <TextField
                           label="Quantidade"
                           name={`${id}-quantity`}
@@ -299,6 +299,7 @@ function QuoteFormFields({
                           value={item.quantity}
                           onChange={(event) => updateItem(item.key, { quantity: event.target.value })}
                           error={errors[`${prefix}.quantity`]}
+                          hint="Ex.: 1,5"
                         />
                         <TextField
                           label="Preço unitário (R$)"
@@ -309,12 +310,12 @@ function QuoteFormFields({
                           error={errors[`${prefix}.unitPrice`]}
                           hint="Ex.: 85,00"
                         />
-                        <p className="col-span-2 text-sm text-slate-600 sm:col-span-1 sm:pb-2 sm:text-right">
+                        <p className="col-span-2 text-sm text-slate-600 sm:col-span-1 sm:pt-8 sm:text-right">
                           Total do item: <strong className="text-slate-900">{formatBRL(lineTotal)}</strong>
                         </p>
                         <Button
                           variant="danger"
-                          className="col-span-2 sm:col-span-1"
+                          className="col-span-2 sm:col-span-1 sm:mt-6"
                           aria-label={`Remover item ${index + 1}`}
                           onClick={() => removeItem(index)}
                         >
