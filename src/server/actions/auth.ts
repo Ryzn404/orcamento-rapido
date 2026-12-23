@@ -2,7 +2,7 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { signInSchema, signUpSchema } from "@/domain/schemas";
 import { fieldErrors, formValues, type FormState } from "@/lib/form";
 import { getAuth } from "../auth";
@@ -27,7 +27,7 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
   } catch (error) {
     return { message: authErrorMessage(error), values: keep };
   }
-  redirect("/painel/perfil?boas-vindas=1");
+  redirect("/painel/perfil?boas-vindas=1", RedirectType.replace); // "back" would show the form again
 }
 
 export async function signIn(_state: FormState, formData: FormData): Promise<FormState> {
@@ -39,7 +39,7 @@ export async function signIn(_state: FormState, formData: FormData): Promise<For
   } catch (error) {
     return { message: authErrorMessage(error), values: { email: values.email } };
   }
-  redirect("/painel");
+  redirect("/painel", RedirectType.replace);
 }
 
 export async function signOut(): Promise<void> {
