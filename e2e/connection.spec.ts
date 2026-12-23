@@ -53,11 +53,12 @@ test("a form can be sent before the JavaScript loads", async ({ page }) => {
 
 test("an unexpected failure shows a page in Portuguese that can be tried again", async ({ page }) => {
   await loginAsDemo(page);
-  // The connection drops in the middle of the next page
+  // The connection drops when the list of the next page is about to arrive
   const cut = async (route: Route) => {
     const response = await route.fetch();
     const body = await response.text();
-    await route.fulfill({ response, body: body.slice(0, body.length / 2) });
+    const list = body.indexOf("Carla Mendes");
+    await route.fulfill({ response, body: list < 0 ? body : body.slice(0, list) });
   };
   await page.route(/\/painel\/clientes/, cut);
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Clientes" }).click();
