@@ -47,7 +47,7 @@ Other commands:
 | Command | What it does |
 | --- | --- |
 | `npm test` | unit, integration (temporary SQLite database) and component tests (Vitest + Testing Library) |
-| `npm run e2e` | end-to-end test of the main flow with Playwright (builds the app and serves it on port 3100 with the `data/e2e.db` database) |
+| `npm run e2e` | end-to-end tests with Playwright (builds the app and serves it on port 3100 with the `data/e2e.db` database) |
 | `npm run lint` / `npm run typecheck` | ESLint and TypeScript |
 | `npm run screenshots` | regenerates the screenshots in this README (the app must be running at `http://localhost:3000` with the demo data) |
 
@@ -183,9 +183,9 @@ Because a static BR Code carries no callback, nobody tells the app when the paym
 - **Domain:** amounts and rounding, discount and deposit, CPF/CNPJ (including alphanumeric), Pix key types, phone numbers and WhatsApp links, São Paulo dates, status transitions, CRC16 and BR Code.
 - **Integration:** repositories against a temporary SQLite database with the real migrations, including isolation between providers and repeated approvals, which never change who approved.
 - **Components:** quote form, copy buttons, approval and change-request forms, the Pix panel and every state of the public page.
-- **End-to-end (Playwright):** signs in as the demo user → creates a quote → sends it → downloads the PDF → opens the link on an emulated phone (Pixel 7) → the dashboard shows "Visualizado" (viewed) → approves → checks the deposit's copy-and-paste code → marks it as paid.
+- **End-to-end (Playwright):** signs in as the demo user → creates a quote → sends it → downloads the PDF → opens the link on an emulated phone (Pixel 7) → the dashboard shows "Visualizado" (viewed) → approves → checks the deposit's copy-and-paste code → marks it as paid. Other tests cover the change request, values that change while the client has the page open, a new account with a logo, an expired session, a connection lost while saving, forms sent before the JavaScript loads, 320 px screens, very long texts, keyboard-only use and accessibility (axe).
 
-GitHub Actions runs lint, typecheck, tests, build and the end-to-end test on every push and pull request.
+GitHub Actions runs lint, typecheck, tests, build and the end-to-end tests on every push and pull request.
 
 ## Deploying to Vercel + Turso
 

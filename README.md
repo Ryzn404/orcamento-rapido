@@ -45,7 +45,7 @@ Outros comandos:
 | Comando | O que faz |
 | --- | --- |
 | `npm test` | testes unitários, de integração (banco SQLite temporário) e de componentes (Vitest + Testing Library) |
-| `npm run e2e` | teste end-to-end do fluxo principal com Playwright (gera o build e sobe o app na porta 3100 com o banco `data/e2e.db`) |
+| `npm run e2e` | testes end-to-end com Playwright (gera o build e sobe o app na porta 3100 com o banco `data/e2e.db`) |
 | `npm run lint` / `npm run typecheck` | ESLint e TypeScript |
 | `npm run screenshots` | refaz os prints deste README (o app precisa estar rodando em `http://localhost:3000` com os dados de exemplo) |
 
@@ -181,9 +181,9 @@ Como o BR Code é estático, ninguém avisa o app quando o pagamento cai: o pres
 - **Domínio:** valores e arredondamento, desconto e sinal, CPF/CNPJ (inclusive alfanumérico), tipos de chave Pix, telefone e link do WhatsApp, datas no fuso de São Paulo, transições de status, CRC16 e BR Code.
 - **Integração:** repositórios contra um SQLite temporário com as migrações reais, incluindo o isolamento entre prestadores e a aprovação repetida, que não troca quem aprovou.
 - **Componentes:** formulário de orçamento, botões de copiar, formulários de aprovação e ajuste, painel Pix e os estados da página pública.
-- **End-to-end (Playwright):** entra como demo → cria um orçamento → envia → baixa o PDF → abre o link num celular emulado (Pixel 7) → o painel mostra "Visualizado" → aprova → confere o copia-e-cola do sinal → marca como pago.
+- **End-to-end (Playwright):** entra como demo → cria um orçamento → envia → baixa o PDF → abre o link num celular emulado (Pixel 7) → o painel mostra "Visualizado" → aprova → confere o copia-e-cola do sinal → marca como pago. Outros testes cobrem o pedido de ajuste, valores que mudam com a página do cliente aberta, conta nova com logo, sessão expirada, queda de conexão ao salvar, envio antes de o JavaScript carregar, telas de 320 px, textos enormes, uso só com o teclado e acessibilidade (axe).
 
-O CI no GitHub Actions roda lint, typecheck, testes, build e o end-to-end em todo push e pull request.
+O CI no GitHub Actions roda lint, typecheck, testes, build e os testes end-to-end em todo push e pull request.
 
 ## Deploy na Vercel + Turso
 
