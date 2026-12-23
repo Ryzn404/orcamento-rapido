@@ -59,6 +59,7 @@ describe("clients", () => {
       new Date(),
     );
     await expect(deleteClient(db, a, carla.id)).rejects.toBeInstanceOf(ClientHasQuotesError);
+    await expect(deleteClient(db, b, carla.id)).rejects.toBeInstanceOf(NotFoundError); // says nothing about it to others
     await deleteClient(db, a, bruno.id);
     expect((await listClients(db, a)).map((c) => c.name)).toEqual(["Carla"]);
   });
