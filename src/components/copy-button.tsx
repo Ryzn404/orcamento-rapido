@@ -54,10 +54,9 @@ export function CopyButton({
       <Button variant={variant} onClick={copy}>
         {state === "copied" ? `✓ ${copiedLabel}` : label}
       </Button>
-      <span role="status" className="sr-only">
-        {state === "copied" ? copiedLabel : state === "failed" ? "Não foi possível copiar. Copie o link manualmente." : ""}
+      <span role="status" className={state === "failed" ? "text-sm text-rose-700" : "sr-only"}>
+        {state === "copied" ? copiedLabel : state === "failed" ? "Não foi possível copiar. Selecione o texto e copie." : ""}
       </span>
-      {state === "failed" ? <span className="text-sm text-rose-700">Não foi possível copiar. Selecione o link e copie.</span> : null}
     </>
   );
 }
