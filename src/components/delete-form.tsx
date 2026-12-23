@@ -78,7 +78,7 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
           ref={question}
           tabIndex={-1}
           action={formAction}
-          className="col-span-full flex basis-full scroll-my-4 flex-wrap items-center gap-2 justify-self-end"
+          className="col-span-full flex min-w-0 basis-full scroll-my-4 flex-wrap items-center gap-2 justify-self-end"
           role="group"
           aria-label={`Confirmar exclusão de ${itemName}`}
           onClickCapture={(event) => {
@@ -90,7 +90,8 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
           }}
         >
           <input type="hidden" name="id" value={id} />
-          <span className="wrap-anywhere text-sm text-slate-700">Excluir “{itemName}”?</span>
+          {/* min-w-0, here and on the form: Safari sizes them by the longest word, wrap-anywhere or not */}
+          <span className="min-w-0 wrap-anywhere text-sm text-slate-700">Excluir “{itemName}”?</span>
           <SubmitButton variant="danger" pendingText="Excluindo…">
             Confirmar exclusão
           </SubmitButton>
