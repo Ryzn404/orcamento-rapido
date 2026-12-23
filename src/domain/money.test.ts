@@ -40,6 +40,12 @@ describe("parseBRL", () => {
     expect(parseBRL("1.234")).toBe(123400);
   });
 
+  test("does not read a group that starts with zero as thousands", () => {
+    expect(parseBRL("0.500")).toBeNull(); // three decimals are too many for reais
+    expect(parseBRL("0.500,00")).toBeNull();
+    expect(parseBRL("0.50")).toBe(50);
+  });
+
   test("rejects garbage, negatives and ambiguous input", () => {
     for (const bad of ["", "   ", "abc", "1,2,3", "-5", "1,234", "R$", "12a", "1..2"]) {
       expect(parseBRL(bad), bad).toBeNull();
@@ -53,6 +59,13 @@ describe("parseQuantity", () => {
     expect(parseQuantity("1,5")).toBe(1500);
     expect(parseQuantity("0,333")).toBe(333);
     expect(parseQuantity("1.000")).toBe(1000000);
+  });
+
+  test("a dot after a leading zero is a decimal point, never a thousands separator", () => {
+    expect(parseQuantity("0.500")).toBe(500);
+    expect(parseQuantity("0.125")).toBe(125);
+    expect(parseQuantity("0.5")).toBe(500);
+    expect(parseQuantity("0.0005")).toBeNull();
   });
 
   test("rejects more than 3 decimals and garbage", () => {
