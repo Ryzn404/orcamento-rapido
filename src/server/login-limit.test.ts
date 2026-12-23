@@ -76,6 +76,13 @@ describe("wrong passwords", () => {
     expect((await byForm(email, RIGHT, "203.0.113.9")).status).toBe(200);
   });
 
+  test("from anywhere in an IPv6 range (/48) count as from one address", async () => {
+    const email = await createAccount();
+    for (let i = 1; i <= 5; i++) expect((await byForm(email, "errada", `2001:db8:1:${i}::1`)).status).toBe(401);
+    expect((await byForm(email, RIGHT, "2001:db8:1:ffff::1")).status).toBe(429);
+    expect((await byForm(email, RIGHT, "2001:db8:2::1")).status).toBe(200);
+  });
+
   test("stop at 50 for one e-mail, however many addresses they come from", async () => {
     const email = await createAccount();
     const answers = await Promise.all(Array.from({ length: 50 }, (_, i) => byForm(email, "errada", `198.51.100.${i}`)));

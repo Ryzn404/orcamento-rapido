@@ -15,6 +15,8 @@ export function createAuth(db = getDb()) {
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.APP_URL,
     hooks: loginLimit(db),
+    // One IPv6 customer can own a whole /48; with the default (/64) that is 65,536 addresses for the login limit
+    advanced: { ipAddress: { ipv6Subnet: 48 } },
     // sets the session cookie when sign-in runs inside a Server Action
     plugins: [nextCookies()],
   });
