@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useActionState, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { centsToInput, formatBRL, parseBRL, parsePercent, parseQuantity } from "@/domain/money";
 import { calcQuoteTotals, type Discount } from "@/domain/quote-calc";
 import type { QuoteFormValues } from "@/domain/schemas";
@@ -88,6 +88,9 @@ export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormPr
   const [draftOf, setDraftOf] = useState<Pick<QuoteFormProps, "version"> & { initial: QuoteFormInitial } | null>(null);
   const [generation, setGeneration] = useState(0);
   const finished = useRef(false);
+  const setFinished = useCallback((value: boolean) => {
+    finished.current = value;
+  }, []);
 
   useLayoutEffect(
     () => () => {
@@ -106,7 +109,7 @@ export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormPr
       {...props}
       {...source}
       onEdit={() => setDraftOf(source)}
-      finished={finished}
+      setFinished={setFinished}
     />
   );
 }
@@ -120,12 +123,12 @@ function QuoteFormFields({
   cancelHref,
   notice,
   onEdit,
-  finished,
+  setFinished,
 }: QuoteFormProps & {
   initial: QuoteFormInitial;
   onEdit: () => void;
   /** true while a save is running or after Cancelar: if the page is left now, the draft is over */
-  finished: RefObject<boolean>;
+  setFinished: (finished: boolean) => void;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const errors = state.fieldErrors ?? {};
@@ -136,8 +139,8 @@ function QuoteFormFields({
   const nextKey = useRef(initial.items.length);
 
   useEffect(() => {
-    finished.current = false; // the action answered instead of leaving the page
-  }, [state, finished]);
+    setFinished(false); // the action answered instead of leaving the page
+  }, [state, setFinished]);
 
   const [chosenClient, setChosenClient] = useState(initial.clientId);
   const clientId = clients.some((client) => client.id === chosenClient) ? chosenClient : ""; // it may be gone by now
@@ -223,7 +226,7 @@ function QuoteFormFields({
       action={formAction}
       onChange={onEdit}
       onSubmit={() => {
-        finished.current = true;
+        setFinished(true);
         setSentKeys(items.map((item) => item.key));
       }}
       className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start"
@@ -438,7 +441,7 @@ function QuoteFormFields({
               variant="ghost"
               onClick={(event) => {
                 // With a modifier the link opens elsewhere and this page stays.
-                finished.current = !(event.ctrlKey || event.metaKey || event.shiftKey);
+                setFinished(!(event.ctrlKey || event.metaKey || event.shiftKey));
               }}
             >
               Cancelar
