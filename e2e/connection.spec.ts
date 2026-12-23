@@ -44,11 +44,12 @@ test("the client's change request survives a lost connection", async ({ page, br
 test("a form can be sent before the JavaScript loads", async ({ page }) => {
   await page.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
   await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill("ninguem@example.com");
+  const email = `ninguem-${Date.now()}@example.com`;
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill("senha-errada");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
-  await expect(page.getByLabel("E-mail")).toHaveValue("ninguem@example.com");
+  await expect(page.getByLabel("E-mail")).toHaveValue(email);
 });
 
 test("an unexpected failure shows a page in Portuguese that can be tried again", async ({ page }) => {
