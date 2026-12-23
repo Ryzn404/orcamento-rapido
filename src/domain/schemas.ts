@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { normalizeDocument } from "./documents";
-import { parseBRL, parsePercent, parseQuantity } from "./money";
+import { formatBRL, formatQuantity, parseBRL, parsePercent, parseQuantity } from "./money";
 import { normalizeBrazilianPhone } from "./phone";
+import { MAX_PIX_AMOUNT_CENTS, toEmvText } from "./pix/br-code";
 import { normalizePixKey, type PixKeyType } from "./pix-key";
 import { calcQuoteTotals, type Discount } from "./quote-calc";
 
@@ -12,6 +13,11 @@ import { calcQuoteTotals, type Discount } from "./quote-calc";
 
 const MAX_CENTS = 100_000_000; // R$ 1.000.000,00
 const MAX_QUANTITY_MILLI = 100_000_000; // 100.000 units
+const MAX_EMAIL_LENGTH = 254;
+
+/** formatBRL with a plain space, for messages. */
+const brl = (cents: number) => formatBRL(cents).replace("\u00a0", " ");
+const MAX_CENTS_MESSAGE = `O valor máximo é ${brl(MAX_CENTS)}.`;
 
 const text = (min: number, max: number, label: string) =>
   z
@@ -32,6 +38,25 @@ export const profileSchema = z
     pixKey: z.string(),
   })
   .transform((data, ctx) => {
+    // Both go into the Pix code, which only carries printable ASCII.
+    const hasPixText = (value: string) => toEmvText(value, 1) !== "";
+    const nameFits = hasPixText(data.businessName);
+    if (!nameFits) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["businessName"],
+        message: "Use letras de A a Z ou números: o nome vai no código Pix.",
+      });
+    }
+    const cityFits = hasPixText(data.city);
+    if (!cityFits) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["city"],
+        message: "Use letras de A a Z ou números: a cidade vai no código Pix.",
+      });
+    }
+
     const document = normalizeDocument(data.document);
     if (!document) ctx.addIssue({ code: "custom", path: ["document"], message: "CPF ou CNPJ inválido." });
 
@@ -41,7 +66,7 @@ export const profileSchema = z
     const pix = normalizePixKey(data.pixKeyType, data.pixKey);
     if (!pix.ok) ctx.addIssue({ code: "custom", path: ["pixKey"], message: pix.error });
 
-    if (!document || !phone || !pix.ok) return z.NEVER;
+    if (!nameFits || !cityFits || !document || !phone || !pix.ok) return z.NEVER;
     return {
       businessName: data.businessName,
       document: document.value,
@@ -64,7 +89,8 @@ export const serviceSchema = z
   .transform((data, ctx) => {
     const cents = parseBRL(data.defaultPrice);
     if (cents === null || cents > MAX_CENTS) {
-      ctx.addIssue({ code: "custom", path: ["defaultPrice"], message: "Valor inválido." });
+      const message = cents === null ? "Valor inválido." : MAX_CENTS_MESSAGE;
+      ctx.addIssue({ code: "custom", path: ["defaultPrice"], message });
       return z.NEVER;
     }
     return { name: data.name, unit: data.unit, defaultPriceCents: cents };
@@ -84,7 +110,13 @@ export const clientSchema = z
       ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "WhatsApp inválido. Use DDD + número." });
     }
     const email = data.email ? data.email.toLowerCase() : null;
-    if (email && !z.email().safeParse(email).success) {
+    if (email && email.length > MAX_EMAIL_LENGTH) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["email"],
+        message: `O e-mail pode ter no máximo ${MAX_EMAIL_LENGTH} caracteres.`,
+      });
+    } else if (email && !z.email().safeParse(email).success) {
       ctx.addIssue({ code: "custom", path: ["email"], message: "E-mail inválido." });
     }
     return { name: data.name, whatsapp, email };
@@ -100,7 +132,9 @@ const quoteItemSchema = z
     quantity: z.string().transform((value, ctx) => {
       const milli = parseQuantity(value);
       if (milli === null || milli <= 0 || milli > MAX_QUANTITY_MILLI) {
-        ctx.addIssue({ code: "custom", message: "Quantidade inválida." });
+        const tooBig = milli !== null && milli > MAX_QUANTITY_MILLI;
+        const message = tooBig ? `A quantidade máxima é ${formatQuantity(MAX_QUANTITY_MILLI)}.` : "Quantidade inválida.";
+        ctx.addIssue({ code: "custom", message });
         return z.NEVER;
       }
       return milli;
@@ -108,7 +142,7 @@ const quoteItemSchema = z
     unitPrice: z.string().transform((value, ctx) => {
       const cents = parseBRL(value);
       if (cents === null || cents > MAX_CENTS) {
-        ctx.addIssue({ code: "custom", message: "Valor inválido." });
+        ctx.addIssue({ code: "custom", message: cents === null ? "Valor inválido." : MAX_CENTS_MESSAGE });
         return z.NEVER;
       }
       return cents;
@@ -141,6 +175,13 @@ export const quoteFormSchema = z
     terms: z.string().trim().max(2000, "As condições podem ter no máximo 2000 caracteres.").default(""),
   })
   .transform((data, ctx) => {
+    const { subtotalCents } = calcQuoteTotals({ items: data.items, discount: null, depositPercent: 0 });
+    if (subtotalCents > MAX_PIX_AMOUNT_CENTS) {
+      const message = `O orçamento pode somar no máximo ${brl(MAX_PIX_AMOUNT_CENTS)}.`;
+      ctx.addIssue({ code: "custom", path: ["items"], message });
+      return z.NEVER;
+    }
+
     let discount: Discount = null;
     if (data.discountType === "percent") {
       const basisPoints = parsePercent(data.discountValue);
@@ -155,7 +196,6 @@ export const quoteFormSchema = z
         ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Valor inválido." });
         return z.NEVER;
       }
-      const { subtotalCents } = calcQuoteTotals({ items: data.items, discount: null, depositPercent: 0 });
       if (cents > subtotalCents) {
         ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Desconto maior que o subtotal." });
         return z.NEVER;

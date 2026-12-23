@@ -18,7 +18,9 @@ export const PIX_KEY_TYPES: { value: PixKeyType; label: string }[] = [
 export type PixKeyResult = { ok: true; key: string } | { ok: false; error: string };
 
 const MAX_KEY_LENGTH = 77;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Same characters as the e-mail pattern of the BCB's DICT API: ASCII only, so the BR Code stays valid.
+const EMAIL =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function normalizePixKey(type: PixKeyType, raw: string): PixKeyResult {
