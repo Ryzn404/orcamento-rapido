@@ -24,7 +24,7 @@ export function QuoteTimeline({ view }: { view: QuoteView }) {
       <h2 className="text-base font-semibold text-slate-900">Linha do tempo</h2>
       <ol className="mt-4 space-y-4 border-l-2 border-slate-200 pl-4">
         {events(view).map((event) => (
-          <li key={event.label} className="relative">
+          <li key={event.label} className="relative wrap-anywhere">
             <span aria-hidden className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-white" />
             <p className="text-sm font-medium text-slate-900">{event.label}</p>
             <p className="text-xs text-slate-500">

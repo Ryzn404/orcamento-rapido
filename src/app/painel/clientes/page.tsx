@@ -56,7 +56,7 @@ async function ClientsContent({ searchParams }: Pick<PageProps<"/painel/clientes
                   key={client.id}
                   className="flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-[1.4fr_10rem_1.2fr_14rem] md:items-center md:gap-4"
                 >
-                  <span className="font-medium text-slate-900">{client.name}</span>
+                  <span className="wrap-anywhere font-medium text-slate-900">{client.name}</span>
                   <span className="text-sm text-slate-600">{client.whatsapp ? formatPhone(client.whatsapp) : "—"}</span>
                   <span className="break-all text-sm text-slate-600">{client.email ?? "—"}</span>
                   <div className="flex flex-wrap items-center gap-2 md:justify-end">

@@ -17,7 +17,9 @@ async function UserMenu() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-3">
-      <span className="hidden text-sm text-slate-600 sm:inline">{user.name}</span>
+      <span title={user.name} className="hidden max-w-32 truncate text-sm text-slate-600 sm:block md:max-w-56">
+        {user.name}
+      </span>
       <form action={signOut}>
         <button type="submit" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
           Sair

@@ -10,10 +10,10 @@ export function QuoteSummary({ view }: { view: QuoteView }) {
       <div className="px-5 pt-5">
         <h2 className="text-base font-semibold text-slate-900">Itens</h2>
       </div>
-      <ul className="mt-3 divide-y divide-slate-200 border-y border-slate-200">
+      <ul className="mt-3 divide-y divide-slate-200 border-y border-slate-200 sm:grid sm:grid-cols-[minmax(0,1fr)_fit-content(8rem)_auto_auto] sm:gap-x-4">
         <li
           aria-hidden
-          className="hidden grid-cols-[1fr_6rem_7rem_8rem] gap-4 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid"
+          className="col-span-full hidden grid-cols-subgrid px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid"
         >
           <span>Descrição</span>
           <span className="text-right">Qtd.</span>
@@ -21,9 +21,9 @@ export function QuoteSummary({ view }: { view: QuoteView }) {
           <span className="text-right">Total</span>
         </li>
         {view.items.map((item) => (
-          <li key={item.id} className="px-5 py-3 sm:grid sm:grid-cols-[1fr_6rem_7rem_8rem] sm:items-center sm:gap-4">
-            <p className="font-medium text-slate-900">{item.description}</p>
-            <p className="mt-0.5 text-sm text-slate-600 sm:mt-0 sm:text-right">
+          <li key={item.id} className="col-span-full px-5 py-3 sm:grid sm:grid-cols-subgrid sm:items-center">
+            <p className="wrap-anywhere font-medium text-slate-900">{item.description}</p>
+            <p className="mt-0.5 wrap-anywhere text-sm text-slate-600 sm:mt-0 sm:text-right">
               {item.quantityLabel} {item.unit}
               <span className="sm:hidden"> × {formatBRL(item.unitPriceCents)}</span>
             </p>
@@ -63,7 +63,7 @@ export function QuoteSummary({ view }: { view: QuoteView }) {
         {view.terms ? (
           <div>
             <h3 className="font-semibold text-slate-900">Condições</h3>
-            <p className="mt-1 whitespace-pre-line">{view.terms}</p>
+            <p className="mt-1 whitespace-pre-line wrap-anywhere">{view.terms}</p>
           </div>
         ) : null}
       </div>

@@ -14,7 +14,7 @@ export function Alert({ tone = "info", children, className = "", ...props }: Com
     <div
       {...props}
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-lg px-4 py-3 text-sm ring-1 ring-inset ${tones[tone]} ${className}`}
+      className={`wrap-anywhere rounded-lg px-4 py-3 text-sm ring-1 ring-inset ${tones[tone]} ${className}`}
     >
       {children}
     </div>

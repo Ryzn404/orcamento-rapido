@@ -15,7 +15,7 @@ type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 function Whatsapp({ url, children }: { url: string | null; children: ReactNode }) {
   if (!url) return null;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "mt-3")}>
+    <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "mt-3 wrap-anywhere")}>
       {children}
     </a>
   );
