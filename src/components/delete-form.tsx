@@ -1,17 +1,16 @@
 "use client";
 
-import { useActionState, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { initialFormState, type FormState } from "@/lib/form";
+import type { FormState } from "@/lib/form";
+import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-type Action = (state: FormState, formData: FormData) => Promise<FormState>;
-
 /** "Excluir" button that asks for confirmation before submitting the delete action. */
-export function DeleteForm({ action, id, itemName }: { action: Action; id: string; itemName: string }) {
-  const [state, formAction] = useActionState(action, initialFormState);
+export function DeleteForm({ action, id, itemName }: { action: FormAction; id: string; itemName: string }) {
+  const [state, formAction] = useFormAction(action);
   const [confirming, setConfirming] = useState(false);
   const [dismissed, setDismissed] = useState<FormState | null>(null);
   const question = useRef<HTMLFormElement>(null);

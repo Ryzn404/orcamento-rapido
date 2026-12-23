@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { centsToInput } from "@/domain/money";
-import { initialFormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { saveService } from "@/server/actions/services";
 import { SubmitButton } from "@/components/submit-button";
 import { ButtonLink } from "@/components/ui/button";
@@ -13,7 +12,7 @@ import { StateForm } from "@/components/ui/state-form";
 export type ServiceFormService = { id: string; name: string; unit: string; defaultPriceCents: number };
 
 export function ServiceForm({ service }: { service?: ServiceFormService }) {
-  const [state, action] = useActionState(saveService, initialFormState);
+  const [state, action] = useFormAction(saveService);
   const errors = state.fieldErrors ?? {};
   const v = state.values;
   return (

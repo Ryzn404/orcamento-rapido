@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { centsToInput, formatBRL, parseBRL, parsePercent, parseQuantity } from "@/domain/money";
 import { calcQuoteTotals, type Discount } from "@/domain/quote-calc";
 import type { QuoteFormValues } from "@/domain/schemas";
-import { initialFormState, type FormState } from "@/lib/form";
+import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -17,7 +17,6 @@ const MAX_ITEMS = 50;
 export type QuoteFormClient = { id: string; name: string };
 export type QuoteFormService = { id: string; name: string; unit: string; defaultPriceCents: number };
 
-type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 type ItemState = { key: number; serviceId: string | null; description: string; unit: string; quantity: string; unitPrice: string };
 
 /** QuoteFormValues with the string-typed fields the inputs hold. */
@@ -70,7 +69,7 @@ type QuoteFormProps = {
   clients: QuoteFormClient[];
   services: QuoteFormService[];
   /** saveQuote already bound to the quote id (or null when creating) */
-  action: Action;
+  action: FormAction;
   initial?: QuoteFormInitial;
   /** version of the quote being edited (see quoteVersion): a newer one is never overwritten silently */
   version?: number;
@@ -130,7 +129,7 @@ function QuoteFormFields({
   /** true while a save is running or after Cancelar: if the page is left now, the draft is over */
   setFinished: (finished: boolean) => void;
 }) {
-  const [state, formAction] = useActionState(action, initialFormState);
+  const [state, formAction] = useFormAction(action);
   const errors = state.fieldErrors ?? {};
   // The server names items by position; these are the items as they were when the form was sent.
   const [sentKeys, setSentKeys] = useState<number[]>([]);
