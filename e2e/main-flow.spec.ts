@@ -74,7 +74,8 @@ test("client asks for changes, provider resends", async ({ page, browser }) => {
     await page.reload();
     await expect(h1(page)).toContainText("Ajuste solicitado", { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole("status").getByText(message)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ajuste solicitado" })).toContainText(message);
 
   await page.getByRole("link", { name: "Editar e reenviar" }).click();
   await page.getByRole("button", { name: "Salvar orçamento" }).click();
