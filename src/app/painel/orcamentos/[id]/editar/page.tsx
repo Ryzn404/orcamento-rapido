@@ -64,7 +64,7 @@ async function EditQuote({ params }: Pick<PageProps<"/painel/orcamentos/[id]/edi
         cancelHref={`/painel/orcamentos/${id}`}
         notice={
           alreadySent
-            ? "Este orçamento já foi enviado. Ao salvar, ele é reenviado ao cliente com as alterações e uma nova validade."
+            ? "Este orçamento já foi enviado. Ao salvar, o link que o cliente já tem passa a mostrar as alterações, com uma nova validade."
             : undefined
         }
       />

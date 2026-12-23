@@ -35,7 +35,7 @@ export function quoteWhatsappMessage(input: {
 }): string {
   const validity = input.validUntil ? `, válido até ${formatDateBR(input.validUntil)}` : "";
   return (
-    `Olá, ${input.clientName}! Aqui é da ${input.businessName}. ` +
-    `Segue o orçamento nº ${input.quoteNumber}, no valor de ${formatBRL(input.totalCents)}${validity}: ${input.url}`
+    `Olá, ${input.clientName}! Segue o orçamento nº ${input.quoteNumber} de ${input.businessName}, ` +
+    `no valor de ${formatBRL(input.totalCents)}${validity}: ${input.url}`
   );
 }

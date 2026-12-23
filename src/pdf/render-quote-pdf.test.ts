@@ -72,6 +72,24 @@ describe("layout of the PDF", () => {
     expect(page.join(" ").replace(/\s+/g, " ")).toContain(description);
   });
 
+  it("invites to approve online only while the quote can be approved", async () => {
+    const [sent] = await pagesOf({});
+    expect(sent).toContain("Veja e aprove online");
+    for (const overrides of [
+      { status: "changes_requested", changesRequestedAt: NOW, changesRequestMessage: "Trocar a tomada" },
+      { status: "sent", expiresAt: new Date("2026-12-10T02:59:59.999Z") },
+    ] as const) {
+      const [page] = await pagesOf(overrides);
+      expect(page).toContain("Veja o orçamento online");
+      expect(page).not.toContain("Veja e aprove online");
+    }
+  });
+
+  it("writes one day of validity in the singular", async () => {
+    const [page] = await pagesOf({ status: "draft", sentAt: null, expiresAt: null, validityDays: 1 });
+    expect(page).toContain("Validade de 1 dia a partir do envio");
+  });
+
   it("writes symbols and emoji typed by the user as readable text", async () => {
     const [page] = await pagesOf({ items: [{ ...item, description: "Disjuntor ≥ 10A → cozinha ✅" }], terms: "Prazo ≤ 5 dias" });
     expect(page).toContain("Disjuntor >= 10A -> cozinha");

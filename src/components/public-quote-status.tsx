@@ -63,7 +63,11 @@ export function PublicQuoteStatus({
               businessName={view.provider.businessName}
             />
           ) : (
-            <p className="text-sm text-slate-700">O prestador vai entrar em contato para combinar o pagamento.</p>
+            <p className="text-sm text-slate-700">
+              {view.totalCents > 0
+                ? "O prestador vai entrar em contato para combinar o pagamento."
+                : "O prestador vai entrar em contato com você."}
+            </p>
           )}
         </section>
       );

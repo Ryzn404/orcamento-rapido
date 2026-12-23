@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { QuoteActions } from "@/components/quote-actions";
+import { QuoteNotice } from "@/components/quote-notice";
 import { QuoteSummary } from "@/components/quote-summary";
 import { QuoteTimeline } from "@/components/quote-timeline";
 import { StatusBadge } from "@/components/status-badge";
-import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { getDb } from "@/db/client";
-import { formatDateBR } from "@/domain/dates";
 import { getAppUrl } from "@/lib/app-url";
 import { buildQuoteView, quoteActionsView } from "@/server/quote-view";
 import { getQuoteForOwner } from "@/server/repositories/quotes";
@@ -42,20 +41,7 @@ async function QuoteDetail({ params }: Pick<PageProps<"/painel/orcamentos/[id]">
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-6">
-          {view.status === "changes_requested" ? (
-            <Alert tone="warning">
-              <p className="font-semibold">O cliente pediu um ajuste</p>
-              <p className="mt-1 whitespace-pre-line">{view.changesRequestMessage}</p>
-            </Alert>
-          ) : null}
-          {view.status === "expired" && view.expiresAt ? (
-            <Alert tone="info">Este orçamento expirou em {formatDateBR(view.expiresAt)}. Edite e reenvie para renovar a validade.</Alert>
-          ) : null}
-          {view.status === "approved" ? (
-            <Alert tone="success">
-              Aprovado por {view.approvedByName}. Quando receber o sinal, marque o orçamento como pago.
-            </Alert>
-          ) : null}
+          <QuoteNotice view={view} />
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-semibold text-slate-900">Ações</h2>
             <QuoteActions view={quoteActionsView(view)} />
@@ -67,7 +53,7 @@ async function QuoteDetail({ params }: Pick<PageProps<"/painel/orcamentos/[id]">
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-slate-600">Rascunho: o cliente só recebe o link depois de “Enviar ao cliente”.</p>
+              <p className="text-sm text-slate-600">Rascunho: o link para o cliente só abre depois de “Enviar ao cliente”.</p>
             )}
           </Card>
           <QuoteSummary view={view} />
