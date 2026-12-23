@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FormState } from "@/lib/form";
@@ -23,6 +23,15 @@ describe("ChangesForm", () => {
     expect((field as HTMLInputElement).value).toBe("Troque");
     expect(screen.getByText("Descreva o ajuste.")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("Falhou.");
+  });
+
+  it("opens when the request is refused: before the JavaScript loads the answer is a new, closed page", async () => {
+    render(<ChangesForm action={async () => ({ fieldErrors: { message: "Descreva o ajuste." } })} />);
+    const details = screen.getByText("Pedir ajuste").closest("details");
+    expect(details?.open).toBe(false);
+    fireEvent.submit(details!.querySelector("form")!);
+    await screen.findByText("Descreva o ajuste.");
+    expect(details?.open).toBe(true);
   });
 
   it("shows the success message", async () => {
