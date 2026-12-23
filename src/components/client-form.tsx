@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
-import { initialFormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { saveClient } from "@/server/actions/clients";
 import { SubmitButton } from "@/components/submit-button";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import { StateForm } from "@/components/ui/state-form";
 export type ClientFormClient = { id: string; name: string; whatsapp: string; email: string };
 
 export function ClientForm({ client }: { client?: ClientFormClient }) {
-  const [state, action] = useActionState(saveClient, initialFormState);
+  const [state, action] = useFormAction(saveClient);
   const errors = state.fieldErrors ?? {};
   const v = state.values;
   return (

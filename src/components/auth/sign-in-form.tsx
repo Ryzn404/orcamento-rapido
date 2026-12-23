@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { signIn } from "@/server/actions/auth";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
-import { initialFormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/fields";
 import { StateForm } from "@/components/ui/state-form";
 
 export function SignInForm({ showDemo }: { showDemo: boolean }) {
-  const [state, action] = useActionState(signIn, initialFormState);
+  const [state, action] = useFormAction(signIn);
   return (
     <Card className="p-6">
       <h1 className="text-xl font-semibold text-slate-900">Entrar</h1>

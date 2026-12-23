@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { signUp } from "@/server/actions/auth";
-import { initialFormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/fields";
 import { StateForm } from "@/components/ui/state-form";
 
 export function SignUpForm() {
-  const [state, action] = useActionState(signUp, initialFormState);
+  const [state, action] = useFormAction(signUp);
   return (
     <Card className="p-6">
       <h1 className="text-xl font-semibold text-slate-900">Criar conta</h1>

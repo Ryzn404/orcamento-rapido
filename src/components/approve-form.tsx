@@ -1,15 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
-import { initialFormState, type FormState } from "@/lib/form";
+import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/ui/fields";
 import { StateForm } from "@/components/ui/state-form";
 
-type Action = (state: FormState, formData: FormData) => Promise<FormState>;
-
-export function ApproveForm({ action }: { action: Action }) {
-  const [state, formAction] = useActionState(action, initialFormState);
+export function ApproveForm({ action }: { action: FormAction }) {
+  const [state, formAction] = useFormAction(action);
   return (
     <StateForm state={state} action={formAction} className="space-y-4">
       <TextField

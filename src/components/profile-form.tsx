@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useId, useState, type ChangeEvent } from "react";
+import { useId, useState, type ChangeEvent } from "react";
 import { PIX_KEY_TYPES } from "@/domain/pix-key";
-import { initialFormState, type FormState } from "@/lib/form";
+import type { FormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { logoFileError } from "@/lib/logo";
 import { saveProfile } from "@/server/actions/profile";
 import { SubmitButton } from "@/components/submit-button";
@@ -20,7 +21,7 @@ export type ProfileFormValues = {
 };
 
 export function ProfileForm({ initial, logoDataUrl }: { initial: ProfileFormValues; logoDataUrl: string | null }) {
-  const [state, action] = useActionState(saveProfile, initialFormState);
+  const [state, action] = useFormAction(saveProfile);
   const v = { ...initial, ...state.values };
   const errors = state.fieldErrors ?? {};
   const logoId = useId();

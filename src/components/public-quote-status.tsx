@@ -7,10 +7,8 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDateBR } from "@/domain/dates";
-import type { FormState } from "@/lib/form";
+import type { FormAction } from "@/lib/use-form-action";
 import type { QuoteView } from "@/server/quote-view";
-
-type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 
 function Whatsapp({ url, children }: { url: string | null; children: ReactNode }) {
   if (!url) return null;
@@ -31,8 +29,8 @@ export function PublicQuoteStatus({
   view: QuoteView;
   token: string;
   qrSrc: string | null;
-  approve: Action;
-  requestChanges: Action;
+  approve: FormAction;
+  requestChanges: FormAction;
 }) {
   switch (view.status) {
     case "sent":

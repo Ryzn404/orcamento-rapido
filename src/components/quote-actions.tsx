@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { DeleteForm } from "@/components/delete-form";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClass, type ButtonVariant } from "@/components/ui/button";
-import { initialFormState, type FormState } from "@/lib/form";
+import type { FormState } from "@/lib/form";
+import { useFormAction } from "@/lib/use-form-action";
 import { deleteDraftAction, markPaidAction, sendQuoteAction } from "@/server/actions/quotes";
 import type { QuoteActionsView } from "@/server/quote-view";
 
@@ -21,7 +21,7 @@ function ActionForm({
   pendingText: string;
   variant?: ButtonVariant;
 }) {
-  const [state, formAction] = useActionState(action, initialFormState);
+  const [state, formAction] = useFormAction(action);
   return (
     <form action={formAction} className="contents">
       <SubmitButton variant={variant} pendingText={pendingText}>
