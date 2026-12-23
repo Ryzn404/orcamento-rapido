@@ -56,12 +56,12 @@ export function StateForm({
       }}
     >
       {state.message ? (
-        <Alert tone="error" data-answer tabIndex={-1} className="col-span-full scroll-my-24">
+        <Alert tone="error" data-answer tabIndex={-1} className="col-span-full w-full scroll-my-24">
           {state.message}
         </Alert>
       ) : null}
       {state.success && state !== dismissed ? (
-        <Alert tone="success" data-answer tabIndex={-1} className="col-span-full scroll-my-24">
+        <Alert tone="success" data-answer tabIndex={-1} className="col-span-full w-full scroll-my-24">
           {state.success}
         </Alert>
       ) : null}

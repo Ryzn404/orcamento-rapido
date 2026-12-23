@@ -3,38 +3,11 @@
 import { DeleteForm } from "@/components/delete-form";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClass, type ButtonVariant } from "@/components/ui/button";
-import type { FormState } from "@/lib/form";
+import { StateForm } from "@/components/ui/state-form";
 import { useFormAction } from "@/lib/use-form-action";
 import { deleteDraftAction, markPaidAction, sendQuoteAction } from "@/server/actions/quotes";
 import type { QuoteActionsView } from "@/server/quote-view";
-
-function ActionForm({
-  action,
-  children,
-  pendingText,
-  variant = "primary",
-}: {
-  action: () => Promise<FormState>;
-  children: string;
-  pendingText: string;
-  variant?: ButtonVariant;
-}) {
-  const [state, formAction] = useFormAction(action);
-  return (
-    <form action={formAction} className="contents">
-      <SubmitButton variant={variant} pendingText={pendingText}>
-        {children}
-      </SubmitButton>
-      {state.message ? (
-        <Alert tone="error" className="w-full">
-          {state.message}
-        </Alert>
-      ) : null}
-    </form>
-  );
-}
 
 function WhatsappButton({ url }: { url: string | null }) {
   if (url) {
@@ -54,9 +27,15 @@ function WhatsappButton({ url }: { url: string | null }) {
   );
 }
 
-/** Actions available for the quote's effective status. */
+/**
+ * Actions available for the quote's effective status. All of them are in one form, which stays when
+ * the status changes and replaces the buttons: the answer of the action is shown in it.
+ */
 export function QuoteActions({ view }: { view: QuoteActionsView }) {
-  const id = view.id;
+  const { id, status } = view;
+  const [state, action] = useFormAction(
+    status === "approved" ? markPaidAction.bind(null, id) : sendQuoteAction.bind(null, id, view.version),
+  );
   // A plain link: the router would take the PDF address as the current page and post the next
   // server action to it.
   const pdf = (
@@ -70,24 +49,19 @@ export function QuoteActions({ view }: { view: QuoteActionsView }) {
     </ButtonLink>
   );
   const send = (label: string, variant: ButtonVariant = "primary") => (
-    <ActionForm action={sendQuoteAction.bind(null, id, view.version)} pendingText="Enviando…" variant={variant}>
+    <SubmitButton variant={variant} pendingText="Enviando…">
       {label}
-    </ActionForm>
+    </SubmitButton>
   );
 
   let actions: React.ReactNode = null;
-  switch (view.status) {
+  switch (status) {
     case "draft":
       actions = (
         <>
           {send("Enviar ao cliente")}
           {edit()}
           {pdf}
-          <DeleteForm
-            action={deleteDraftAction.bind(null, id)}
-            id={id}
-            itemName={`orçamento ${view.numberLabel}`}
-          />
         </>
       );
       break;
@@ -115,9 +89,7 @@ export function QuoteActions({ view }: { view: QuoteActionsView }) {
     case "approved":
       actions = (
         <>
-          <ActionForm action={markPaidAction.bind(null, id)} pendingText="Registrando…">
-            Marcar como pago
-          </ActionForm>
+          <SubmitButton pendingText="Registrando…">Marcar como pago</SubmitButton>
           {pdf}
         </>
       );
@@ -127,5 +99,14 @@ export function QuoteActions({ view }: { view: QuoteActionsView }) {
       break;
   }
 
-  return <div className="flex flex-wrap items-start gap-2">{actions}</div>;
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      <StateForm state={state} action={action} className="contents">
+        {actions}
+      </StateForm>
+      {status === "draft" ? (
+        <DeleteForm action={deleteDraftAction.bind(null, id)} id={id} itemName={`orçamento ${view.numberLabel}`} />
+      ) : null}
+    </div>
+  );
 }
