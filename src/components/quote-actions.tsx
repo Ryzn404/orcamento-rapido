@@ -5,8 +5,7 @@ import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { ButtonLink, buttonClass, type ButtonVariant } from "@/components/ui/button";
 import { StateForm } from "@/components/ui/state-form";
-import { useFormAction } from "@/lib/use-form-action";
-import { deleteDraftAction, markPaidAction, sendQuoteAction } from "@/server/actions/quotes";
+import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import type { QuoteActionsView } from "@/server/quote-view";
 
 function WhatsappButton({ url }: { url: string | null }) {
@@ -31,11 +30,18 @@ function WhatsappButton({ url }: { url: string | null }) {
  * Actions available for the quote's effective status. All of them are in one form, which stays when
  * the status changes and replaces the buttons: the answer of the action is shown in it.
  */
-export function QuoteActions({ view }: { view: QuoteActionsView }) {
+export function QuoteActions({
+  view,
+  action,
+  deleteDraft,
+}: {
+  view: QuoteActionsView;
+  /** what the submit button of the current status does, already bound to the quote */
+  action: FormAction;
+  deleteDraft: FormAction;
+}) {
   const { id, status } = view;
-  const [state, action] = useFormAction(
-    status === "approved" ? markPaidAction.bind(null, id) : sendQuoteAction.bind(null, id, view.version),
-  );
+  const [state, formAction] = useFormAction(action);
   // A plain link: the router would take the PDF address as the current page and post the next
   // server action to it.
   const pdf = (
@@ -101,11 +107,11 @@ export function QuoteActions({ view }: { view: QuoteActionsView }) {
 
   return (
     <div className="flex flex-wrap items-start gap-2">
-      <StateForm state={state} action={action} className="contents">
+      <StateForm state={state} action={formAction} className="contents">
         {actions}
       </StateForm>
       {status === "draft" ? (
-        <DeleteForm action={deleteDraftAction.bind(null, id)} id={id} itemName={`orçamento ${view.numberLabel}`} />
+        <DeleteForm action={deleteDraft} id={id} itemName={`orçamento ${view.numberLabel}`} />
       ) : null}
     </div>
   );

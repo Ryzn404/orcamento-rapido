@@ -12,6 +12,9 @@ const NOT_DONE =
 /**
  * useActionState for every form of the app. When the request fails (no signal, server error) React
  * replaces the page with the error screen and what was typed is lost: here it becomes a message.
+ *
+ * Bind the action in the page, never in the component that calls this. When a form is sent before the
+ * JavaScript loads, the server waits for the bound values: new ones at each try would never be ready.
  */
 export function useFormAction(action: FormAction) {
   async function answer(state: FormState, formData: FormData): Promise<FormState> {

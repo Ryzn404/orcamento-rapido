@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { getAppUrl } from "@/lib/app-url";
+import { deleteDraftAction, markPaidAction, sendQuoteAction } from "@/server/actions/quotes";
 import { buildQuoteView, quoteActionsView } from "@/server/quote-view";
 import { getQuoteForOwner } from "@/server/repositories/quotes";
 import { requireUser } from "@/server/session";
@@ -44,7 +45,15 @@ async function QuoteDetail({ params }: Pick<PageProps<"/painel/orcamentos/[id]">
           <QuoteNotice view={view} />
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-semibold text-slate-900">Ações</h2>
-            <QuoteActions view={quoteActionsView(view)} />
+            <QuoteActions
+              view={quoteActionsView(view)}
+              action={
+                view.status === "approved" || view.status === "paid"
+                  ? markPaidAction.bind(null, id)
+                  : sendQuoteAction.bind(null, id, view.version)
+              }
+              deleteDraft={deleteDraftAction.bind(null, id)}
+            />
             {view.status !== "draft" ? (
               <div>
                 <p className="text-sm font-medium text-slate-700">Link público</p>
