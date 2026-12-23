@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 type Tone = "error" | "success" | "info" | "warning";
 
@@ -9,9 +9,10 @@ const tones: Record<Tone, string> = {
   warning: "bg-amber-50 text-amber-900 ring-amber-200",
 };
 
-export function Alert({ tone = "info", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Alert({ tone = "info", children, className = "", ...props }: ComponentProps<"div"> & { tone?: Tone }) {
   return (
     <div
+      {...props}
       role={tone === "error" ? "alert" : "status"}
       className={`rounded-lg px-4 py-3 text-sm ring-1 ring-inset ${tones[tone]} ${className}`}
     >
