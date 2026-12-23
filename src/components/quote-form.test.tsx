@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { formatBRL } from "@/domain/money";
@@ -38,6 +38,20 @@ describe("QuoteForm", () => {
 
     // deposit defaults to 30%
     expect(summaryValue(summary, /^Sinal/)).toBe(formatBRL(4590));
+  });
+
+  it("posts the version it was opened with, then the one the server returns with the refusal", async () => {
+    const user = userEvent.setup();
+    const versions: unknown[] = [];
+    async function refusing(_state: FormState, data: FormData): Promise<FormState> {
+      versions.push(data.get("version"));
+      return { message: "O cliente pediu um ajuste enquanto você editava.", values: { version: "2000" } };
+    }
+    render(<QuoteForm clients={clients} services={services} action={refusing} version={1000} cancelHref="/painel" />);
+    await user.click(screen.getByRole("button", { name: "Salvar orçamento" }));
+    await screen.findByText(/O cliente pediu um ajuste/);
+    await user.click(screen.getByRole("button", { name: "Salvar orçamento" }));
+    await waitFor(() => expect(versions).toEqual(["1000", "2000"]));
   });
 
   it("shows field errors next to the inputs and the message on top", async () => {

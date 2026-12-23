@@ -60,6 +60,7 @@ async function EditQuote({ params }: Pick<PageProps<"/painel/orcamentos/[id]/edi
         services={services.map((s) => ({ id: s.id, name: s.name, unit: s.unit, defaultPriceCents: s.defaultPriceCents }))}
         action={saveQuote.bind(null, id)}
         initial={initial}
+        version={view.version}
         cancelHref={`/painel/orcamentos/${id}`}
         notice={
           alreadySent

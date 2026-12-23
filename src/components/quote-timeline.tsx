@@ -2,13 +2,15 @@ import { formatDateTimeBR } from "@/domain/dates";
 import type { QuoteView } from "@/server/quote-view";
 import { Card } from "@/components/ui/card";
 
-type Event = { label: string; at: Date };
+type Event = { label: string; at: Date; note?: string | null };
 
 function events(view: QuoteView): Event[] {
   const list: Event[] = [{ label: "Criado", at: view.createdAt }];
   if (view.sentAt) list.push({ label: "Enviado ao cliente", at: view.sentAt });
   if (view.viewedAt) list.push({ label: "Visualizado pelo cliente", at: view.viewedAt });
-  if (view.changesRequestedAt) list.push({ label: "Ajuste solicitado", at: view.changesRequestedAt });
+  if (view.changesRequestedAt) {
+    list.push({ label: "Ajuste solicitado", at: view.changesRequestedAt, note: view.changesRequestMessage });
+  }
   if (view.approvedAt) {
     list.push({ label: view.approvedByName ? `Aprovado por ${view.approvedByName}` : "Aprovado", at: view.approvedAt });
   }
@@ -28,6 +30,7 @@ export function QuoteTimeline({ view }: { view: QuoteView }) {
             <p className="text-xs text-slate-500">
               <time dateTime={event.at.toISOString()}>{formatDateTimeBR(event.at)}</time>
             </p>
+            {event.note ? <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{event.note}</p> : null}
           </li>
         ))}
       </ol>

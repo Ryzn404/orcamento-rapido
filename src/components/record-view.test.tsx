@@ -10,14 +10,22 @@ afterEach(cleanup);
 
 describe("RecordView", () => {
   it("records the view once with the token and renders nothing", () => {
-    const { container } = render(<RecordView token="tok123" />);
+    const { container, rerender } = render(<RecordView token="tok123" version={1000} />);
+    rerender(<RecordView token="tok123" version={1000} />);
     expect(container.innerHTML).toBe("");
     expect(recordQuoteView).toHaveBeenCalledTimes(1);
-    expect(recordQuoteView).toHaveBeenCalledWith("tok123");
+    expect(recordQuoteView).toHaveBeenCalledWith("tok123", 1000);
+  });
+
+  it("records again when the page shows a newer version of the quote", () => {
+    const { rerender } = render(<RecordView token="tok123" version={1000} />);
+    vi.mocked(recordQuoteView).mockClear();
+    rerender(<RecordView token="tok123" version={2000} />);
+    expect(recordQuoteView).toHaveBeenCalledWith("tok123", 2000);
   });
 
   it("swallows server errors", () => {
     vi.mocked(recordQuoteView).mockRejectedValueOnce(new Error("boom"));
-    expect(() => render(<RecordView token="x" />)).not.toThrow();
+    expect(() => render(<RecordView token="x" version={1} />)).not.toThrow();
   });
 });

@@ -2,13 +2,15 @@ import { formatDocument } from "@/domain/documents";
 import { formatPercent, formatQuantity } from "@/domain/money";
 import { formatPhone, quoteWhatsappMessage, whatsappLink } from "@/domain/phone";
 import { buildStaticPixPayload, pixTxid } from "@/domain/pix/br-code";
-import { canEdit, effectiveStatus, STATUS_LABELS, type QuoteStatus } from "@/domain/quote-status";
+import { canEdit, effectiveStatus, quoteVersion, STATUS_LABELS, type QuoteStatus } from "@/domain/quote-status";
 import type { QuoteWithRelations } from "@/server/repositories/quotes";
 
 /** Everything the detail page, the public page and the PDF show about a quote. */
 export type QuoteView = {
   id: string;
   number: number;
+  /** what the provider has on screen, see quoteVersion */
+  version: number;
   /** "0042" */
   numberLabel: string;
   status: QuoteStatus;
@@ -77,6 +79,17 @@ export function initialsOf(name: string): string {
   return (initials[0] + last).toLocaleUpperCase("pt-BR");
 }
 
+export type QuoteActionsView = Pick<
+  QuoteView,
+  "id" | "version" | "status" | "numberLabel" | "publicUrl" | "clientWhatsappUrl"
+>;
+
+/** What the action buttons need in the browser: the whole view would send the logo along. */
+export function quoteActionsView(view: QuoteView): QuoteActionsView {
+  const { id, version, status, numberLabel, publicUrl, clientWhatsappUrl } = view;
+  return { id, version, status, numberLabel, publicUrl, clientWhatsappUrl };
+}
+
 /** What the public link may show: the client's contacts stay with the provider. */
 export function publicQuoteView(view: QuoteView): QuoteView {
   return { ...view, client: { ...view.client, whatsappLabel: null, email: null }, clientWhatsappUrl: null };
@@ -127,6 +140,7 @@ export function buildQuoteView(quote: QuoteWithRelations, now: Date, appUrl: str
   return {
     id: quote.id,
     number: quote.number,
+    version: quoteVersion(quote),
     numberLabel,
     status,
     statusLabel: STATUS_LABELS[status],

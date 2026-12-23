@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseEmv } from "@/domain/pix/br-code";
 import { PIX_KEY, quoteFixture as fixture } from "@/test/quote-fixture";
-import { buildQuoteView, initialsOf, publicQuoteView } from "./quote-view";
+import { buildQuoteView, initialsOf, publicQuoteView, quoteActionsView } from "./quote-view";
 
 const NOW = new Date("2026-12-19T15:00:00Z");
 const APP = "https://app.example";
@@ -96,6 +96,22 @@ describe("initialsOf", () => {
     expect(initialsOf("🔌 Elétrica do Ícaro")).toBe("EÍ");
     expect(initialsOf("(MD) & Filhos ✅")).toBe("MF");
     expect(initialsOf("🔌🔌")).toBe("?");
+  });
+});
+
+describe("quoteActionsView", () => {
+  it("sends the browser only what the action buttons use, never the logo or the items", () => {
+    const base = fixture();
+    const quote = fixture({ profile: { ...base.profile, logoDataUrl: "data:image/png;base64,AAAA" } });
+    const view = buildQuoteView(quote, NOW, APP);
+    expect(quoteActionsView(view)).toEqual({
+      id: "q1",
+      version: quote.sentAt!.getTime(),
+      status: "sent",
+      numberLabel: "0042",
+      publicUrl: "https://app.example/o/tok123",
+      clientWhatsappUrl: view.clientWhatsappUrl,
+    });
   });
 });
 

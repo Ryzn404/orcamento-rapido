@@ -11,7 +11,7 @@ import { Card, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { formatDateBR } from "@/domain/dates";
 import { getAppUrl } from "@/lib/app-url";
-import { buildQuoteView } from "@/server/quote-view";
+import { buildQuoteView, quoteActionsView } from "@/server/quote-view";
 import { getQuoteForOwner } from "@/server/repositories/quotes";
 import { requireUser } from "@/server/session";
 
@@ -58,7 +58,7 @@ async function QuoteDetail({ params }: Pick<PageProps<"/painel/orcamentos/[id]">
           ) : null}
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-semibold text-slate-900">Ações</h2>
-            <QuoteActions view={view} />
+            <QuoteActions view={quoteActionsView(view)} />
             {view.status !== "draft" ? (
               <div>
                 <p className="text-sm font-medium text-slate-700">Link público</p>
