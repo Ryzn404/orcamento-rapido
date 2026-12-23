@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import type { ZodError } from "zod";
+import { fieldErrors } from "@/lib/form";
 import { approveSchema, changesSchema, clientSchema, profileSchema, quoteFormSchema, serviceSchema } from "./schemas";
 
 const validQuote = {
@@ -14,9 +16,8 @@ const validQuote = {
   terms: "  Pagamento do restante na conclusão.  ",
 };
 
-function issues(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
-  return Object.fromEntries((result.error?.issues ?? []).map((i) => [i.path.join("."), i.message]));
-}
+/** The message that each field shows, as the forms get it. */
+const issues = (result: { error?: ZodError }) => (result.error ? fieldErrors(result.error) : {});
 
 describe("quoteFormSchema", () => {
   test("parses form strings into integer values", () => {
@@ -156,6 +157,61 @@ describe("serviceSchema and clientSchema", () => {
     expect(issues(clientSchema.safeParse({ name: "Carla", whatsapp: "123", email: "x" }))).toMatchObject({
       whatsapp: "WhatsApp inválido. Use DDD + número.",
       email: "E-mail inválido.",
+    });
+  });
+});
+
+describe("all the wrong fields show their error at once", () => {
+  test("profile", () => {
+    const wrong = { businessName: "", document: "123", phone: "1", city: "", pixKeyType: "cpf", pixKey: "abc" };
+    expect(issues(profileSchema.safeParse(wrong))).toEqual({
+      businessName: "O nome precisa ter pelo menos 2 caracteres.",
+      document: "CPF ou CNPJ inválido.",
+      phone: "Telefone inválido. Use DDD + número.",
+      city: "A cidade precisa ter pelo menos 2 caracteres.",
+      pixKey: "CPF inválido.",
+    });
+    expect(issues(profileSchema.safeParse({ ...wrong, pixKeyType: "" }))).toMatchObject({
+      document: "CPF ou CNPJ inválido.",
+      pixKeyType: "Escolha o tipo da chave Pix.",
+    });
+  });
+
+  test("service and client", () => {
+    expect(issues(serviceSchema.safeParse({ name: "", unit: "", defaultPrice: "" }))).toEqual({
+      name: "O nome precisa ter pelo menos 2 caracteres.",
+      unit: "A unidade precisa ter pelo menos 1 caractere.",
+      defaultPrice: "Valor inválido.",
+    });
+    expect(issues(clientSchema.safeParse({ name: "", whatsapp: "123", email: "x@" }))).toEqual({
+      name: "O nome precisa ter pelo menos 2 caracteres.",
+      whatsapp: "WhatsApp inválido. Use DDD + número.",
+      email: "E-mail inválido.",
+    });
+  });
+
+  test("a hand-made request without the fields, or with other types, gets errors instead of a crash", () => {
+    for (const payload of [null, "", 5, [], {}, { ...validQuote, discountValue: 10 }, { ...validQuote, items: {} }]) {
+      expect(quoteFormSchema.safeParse(payload).success).toBe(false);
+    }
+    expect(profileSchema.safeParse({ pixKeyType: "email", pixKey: null }).success).toBe(false);
+  });
+
+  test("quote: the discount and the maximum subtotal do not wait for the other fields", () => {
+    const badItem = { ...validQuote, items: [{ ...validQuote.items[0], quantity: "0" }] };
+    expect(issues(quoteFormSchema.safeParse({ ...badItem, clientId: "", discountValue: "101" }))).toEqual({
+      clientId: "Escolha um cliente.",
+      "items.0.quantity": "Quantidade inválida.",
+      discountValue: "Percentual inválido (0 a 100).",
+    });
+    expect(issues(quoteFormSchema.safeParse({ ...badItem, discountType: "amount", discountValue: "abc" }))).toEqual({
+      "items.0.quantity": "Quantidade inválida.",
+      discountValue: "Valor inválido.",
+    });
+    const tooMuch = { ...validQuote.items[0], quantity: "100.000", unitPrice: "1.000.000,00" };
+    expect(issues(quoteFormSchema.safeParse({ ...validQuote, items: [tooMuch], depositPercent: "101" }))).toEqual({
+      items: "O orçamento pode somar no máximo R$ 9.999.999.999,99.",
+      depositPercent: "O sinal vai até 100%.",
     });
   });
 });
