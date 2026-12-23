@@ -15,9 +15,9 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <SkipIfSignedIn />
       </Suspense>
-      <div className="mb-8">
+      <header className="mb-8">
         <Brand />
-      </div>
+      </header>
       <main className="w-full max-w-sm">{children}</main>
     </div>
   );
