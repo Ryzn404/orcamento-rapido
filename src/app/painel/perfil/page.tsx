@@ -18,7 +18,7 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/painel/perfil">
   return (
     <>
       <PageHeader title="Perfil" description="Estes dados aparecem nos orçamentos e geram o Pix do sinal." />
-      {welcome ? (
+      {welcome && !profile ? (
         <Alert tone="info" className="mb-4">
           Complete seu perfil para criar orçamentos.
         </Alert>
