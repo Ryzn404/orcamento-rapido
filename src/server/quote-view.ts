@@ -68,13 +68,13 @@ export function quoteNumberLabel(number: number): string {
 
 /** Monogram for providers without a logo: "Elétrica Duarte" → "ED". */
 export function initialsOf(name: string): string {
-  const words = name
-    .trim()
+  const initials = name
     .split(/\s+/)
-    .filter((word) => word && !NAME_PARTICLES.has(word.toLocaleLowerCase("pt-BR")));
-  if (words.length === 0) return "?";
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
-  return (words[0][0] + last).toLocaleUpperCase("pt-BR");
+    .filter((word) => !NAME_PARTICLES.has(word.toLocaleLowerCase("pt-BR")))
+    .flatMap((word) => word.match(/[\p{L}\p{N}]/u)?.[0] ?? []); // skips emoji and punctuation
+  if (initials.length === 0) return "?";
+  const last = initials.length > 1 ? initials[initials.length - 1] : "";
+  return (initials[0] + last).toLocaleUpperCase("pt-BR");
 }
 
 /** What the public link may show: the client's contacts stay with the provider. */
