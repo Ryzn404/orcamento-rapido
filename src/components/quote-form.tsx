@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { centsToInput, formatBRL, parseBRL, parsePercent, parseQuantity } from "@/domain/money";
 import { calcQuoteTotals, type Discount } from "@/domain/quote-calc";
 import type { QuoteFormValues } from "@/domain/schemas";
@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SelectField, TextareaField, TextField } from "@/components/ui/fields";
+import { StateForm } from "@/components/ui/state-form";
 
 const MAX_ITEMS = 50;
 
@@ -57,15 +58,15 @@ function toDepositPercent(value: string): number {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
 }
 
-export function QuoteForm({
-  clients,
-  services,
-  action,
-  initial = DEFAULTS,
-  version,
-  cancelHref,
-  notice,
-}: {
+/** On a closed select each arrow or letter picks an option, which would add a service: open the list instead. */
+function openCatalog(event: KeyboardEvent<HTMLSelectElement>) {
+  const picks = event.key.length === 1 ? event.key !== " " : /^(Arrow|Page|Home|End)/.test(event.key);
+  if (!picks || event.altKey || event.ctrlKey || event.metaKey || !("showPicker" in event.currentTarget)) return;
+  event.preventDefault();
+  event.currentTarget.showPicker();
+}
+
+type QuoteFormProps = {
   clients: QuoteFormClient[];
   services: QuoteFormService[];
   /** saveQuote already bound to the quote id (or null when creating) */
@@ -76,12 +77,70 @@ export function QuoteForm({
   cancelHref: string;
   /** extra warning shown above the form (e.g. "saving resends the quote") */
   notice?: string;
+};
+
+/**
+ * Next keeps a page that was visited mounted, so a draft survives a trip to "Clientes". Once something
+ * is typed, the form stays on the version of the quote it started from (a newer one is reported when
+ * saving); before that it follows the server. Saving or cancelling leaves nothing behind.
+ */
+export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormProps) {
+  const [draftOf, setDraftOf] = useState<Pick<QuoteFormProps, "version"> & { initial: QuoteFormInitial } | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const finished = useRef(false);
+
+  useLayoutEffect(
+    () => () => {
+      if (!finished.current) return;
+      finished.current = false;
+      setDraftOf(null);
+      setGeneration((n) => n + 1);
+    },
+    [],
+  );
+
+  const source = draftOf ?? { initial, version };
+  return (
+    <QuoteFormFields
+      key={`${generation}:${source.version}`}
+      {...props}
+      {...source}
+      onEdit={() => setDraftOf(source)}
+      finished={finished}
+    />
+  );
+}
+
+function QuoteFormFields({
+  clients,
+  services,
+  action,
+  initial,
+  version,
+  cancelHref,
+  notice,
+  onEdit,
+  finished,
+}: QuoteFormProps & {
+  initial: QuoteFormInitial;
+  onEdit: () => void;
+  /** true while a save is running or after Cancelar: if the page is left now, the draft is over */
+  finished: RefObject<boolean>;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const errors = state.fieldErrors ?? {};
+  // The server names items by position; these are the items as they were when the form was sent.
+  const [sentKeys, setSentKeys] = useState<number[]>([]);
+  const itemList = useRef<HTMLUListElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const nextKey = useRef(initial.items.length);
 
-  const [clientId, setClientId] = useState(initial.clientId);
+  useEffect(() => {
+    finished.current = false; // the action answered instead of leaving the page
+  }, [state, finished]);
+
+  const [chosenClient, setChosenClient] = useState(initial.clientId);
+  const clientId = clients.some((client) => client.id === chosenClient) ? chosenClient : ""; // it may be gone by now
   const [items, setItems] = useState<ItemState[]>(() =>
     initial.items.map((item, key) => ({
       key,
@@ -100,6 +159,7 @@ export function QuoteForm({
 
   function addItem(item: Partial<ItemState>) {
     if (items.length >= MAX_ITEMS) return;
+    onEdit();
     const key = nextKey.current++;
     setItems((current) => [
       ...current,
@@ -116,6 +176,14 @@ export function QuoteForm({
       unit: service.unit,
       unitPrice: centsToInput(service.defaultPriceCents),
     });
+  }
+
+  function removeItem(index: number) {
+    onEdit();
+    // The focused button goes away with the item: move on to the next one.
+    const other = itemList.current?.children[index + 1] ?? itemList.current?.children[index - 1];
+    (other?.querySelector("input") ?? addButton.current)?.focus();
+    setItems((current) => current.filter((_, i) => i !== index));
   }
 
   function updateItem(key: number, patch: Partial<ItemState>) {
@@ -150,12 +218,20 @@ export function QuoteForm({
   const atLimit = items.length >= MAX_ITEMS;
 
   return (
-    <form action={formAction} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+    <StateForm
+      state={state}
+      action={formAction}
+      onChange={onEdit}
+      onSubmit={() => {
+        finished.current = true;
+        setSentKeys(items.map((item) => item.key));
+      }}
+      className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start"
+    >
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
       <input type="hidden" name="version" value={state.values?.version || version || ""} />
       <div className="space-y-6">
         {notice ? <Alert tone="warning">{notice}</Alert> : null}
-        {state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
         <Card className="p-5">
           <SelectField
@@ -163,7 +239,7 @@ export function QuoteForm({
             name="clientId"
             required
             value={clientId}
-            onChange={(event) => setClientId(event.target.value)}
+            onChange={(event) => setChosenClient(event.target.value)}
             error={errors.clientId}
           >
             <option value="">Escolha um cliente…</option>
@@ -178,7 +254,7 @@ export function QuoteForm({
         <Card className="p-5">
           <h2 className="text-base font-semibold text-slate-900">Itens</h2>
           {errors.items ? (
-            <p id="items-error" role="alert" className="mt-2 text-sm text-rose-700">
+            <p data-field-error tabIndex={-1} className="mt-2 scroll-my-24 text-sm text-rose-700">
               {errors.items}
             </p>
           ) : null}
@@ -186,10 +262,10 @@ export function QuoteForm({
           {items.length === 0 ? (
             <p className="mt-3 text-sm text-slate-600">Nenhum item ainda. Escolha um serviço do catálogo ou adicione um item avulso.</p>
           ) : (
-            <ul className="mt-4 space-y-4">
+            <ul ref={itemList} className="mt-4 space-y-4">
               {items.map((item, index) => {
                 const lineTotal = totals.lineTotals[index] ?? 0;
-                const prefix = `items.${index}`;
+                const prefix = `items.${sentKeys.indexOf(item.key)}`;
                 const id = `item-${item.key}`;
                 return (
                   <li key={item.key}>
@@ -238,7 +314,7 @@ export function QuoteForm({
                           variant="danger"
                           className="col-span-2 sm:col-span-1"
                           aria-label={`Remover item ${index + 1}`}
-                          onClick={() => setItems((current) => current.filter((i) => i.key !== item.key))}
+                          onClick={() => removeItem(index)}
                         >
                           Remover
                         </Button>
@@ -258,6 +334,7 @@ export function QuoteForm({
                 className="sm:flex-1"
                 value=""
                 disabled={atLimit}
+                onKeyDown={openCatalog}
                 onChange={(event) => addFromCatalog(event.target.value)}
               >
                 <option value="">Escolha um serviço…</option>
@@ -268,7 +345,7 @@ export function QuoteForm({
                 ))}
               </SelectField>
             ) : null}
-            <Button variant="secondary" disabled={atLimit} onClick={() => addItem({})}>
+            <Button ref={addButton} variant="secondary" disabled={atLimit} onClick={() => addItem({})}>
               Adicionar item avulso
             </Button>
           </div>
@@ -356,12 +433,19 @@ export function QuoteForm({
           <p className="mt-3 text-xs text-slate-500">Os valores finais são recalculados ao salvar.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <SubmitButton>Salvar orçamento</SubmitButton>
-            <ButtonLink href={cancelHref} variant="ghost">
+            <ButtonLink
+              href={cancelHref}
+              variant="ghost"
+              onClick={(event) => {
+                // With a modifier the link opens elsewhere and this page stays.
+                finished.current = !(event.ctrlKey || event.metaKey || event.shiftKey);
+              }}
+            >
               Cancelar
             </ButtonLink>
           </div>
         </Card>
       </section>
-    </form>
+    </StateForm>
   );
 }
