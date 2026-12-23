@@ -19,7 +19,11 @@ export default defineConfig({
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "iphone", use: { ...devices["iPhone 15"] } }, // WebKit, the engine of Safari
+  ],
   // Serves an existing build: `npm run e2e` builds first and CI builds in its own step.
   webServer: {
     command: `npx next start -p ${PORT}`,
