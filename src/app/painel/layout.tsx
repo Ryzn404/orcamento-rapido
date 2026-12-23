@@ -39,7 +39,7 @@ export default function PanelLayout({ children }: LayoutProps<"/painel">) {
           </a>
           <nav
             aria-label="Principal"
-            className="order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
+            className="order-last -mx-1 flex w-full flex-wrap gap-1 px-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
           >
             {/* usePathname() is runtime data on dynamic routes (/painel/orcamentos/[id]);
                 the fallback keeps the same links, so the header does not jump */}

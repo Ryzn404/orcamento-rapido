@@ -20,7 +20,7 @@ export function StatusFilter({
     })),
   ];
   return (
-    <nav aria-label="Filtrar por status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Filtrar por status" className="flex flex-wrap gap-2">
       {options.map((option) => (
         <Link
           key={option.href}

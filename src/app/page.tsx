@@ -20,9 +20,11 @@ const steps = [
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5">
-        <Brand />
-        <nav aria-label="Conta" className="flex gap-2">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-y-2 px-4 py-5">
+        <div className="flex-1 basis-30">
+          <Brand />
+        </div>
+        <nav aria-label="Conta" className="flex gap-2 whitespace-nowrap">
           <ButtonLink href="/entrar" variant="ghost">
             Entrar
           </ButtonLink>

@@ -21,8 +21,8 @@ export function BrandMark({ className = "h-8 w-8" }: { className?: string }) {
 export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2 rounded-lg font-semibold tracking-tight text-slate-900">
-      <BrandMark />
-      <span>Orçamento Rápido</span>
+      <BrandMark className="h-8 w-8 shrink-0" />
+      <span className="leading-tight">Orçamento Rápido</span>
     </Link>
   );
 }
