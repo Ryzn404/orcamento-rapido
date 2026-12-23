@@ -78,7 +78,8 @@ describe("wrong passwords", () => {
 
   test("stop at 50 for one e-mail, however many addresses they come from", async () => {
     const email = await createAccount();
-    for (let i = 0; i < 50; i++) expect((await byForm(email, "errada", `198.51.100.${i}`)).status).toBe(401);
+    const answers = await Promise.all(Array.from({ length: 50 }, (_, i) => byForm(email, "errada", `198.51.100.${i}`)));
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(50);
     expect((await byForm(email, "errada", "198.51.100.200")).status).toBe(429);
   });
 
