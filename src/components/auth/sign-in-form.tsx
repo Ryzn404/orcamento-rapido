@@ -6,17 +6,16 @@ import { signIn } from "@/server/actions/auth";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { initialFormState } from "@/lib/form";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/fields";
+import { StateForm } from "@/components/ui/state-form";
 
 export function SignInForm({ showDemo }: { showDemo: boolean }) {
   const [state, action] = useActionState(signIn, initialFormState);
   return (
     <Card className="p-6">
       <h1 className="text-xl font-semibold text-slate-900">Entrar</h1>
-      <form action={action} className="mt-5 space-y-4" noValidate>
-        {state.message ? <Alert tone="error">{state.message}</Alert> : null}
+      <StateForm state={state} action={action} className="mt-5 space-y-4">
         <TextField
           label="E-mail"
           name="email"
@@ -37,7 +36,7 @@ export function SignInForm({ showDemo }: { showDemo: boolean }) {
         <SubmitButton className="w-full" pendingText="Entrando…">
           Entrar
         </SubmitButton>
-      </form>
+      </StateForm>
       {showDemo ? (
         <form action={action} className="mt-3">
           <input type="hidden" name="email" value={DEMO_EMAIL} />

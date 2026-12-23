@@ -5,17 +5,16 @@ import { useActionState } from "react";
 import { signUp } from "@/server/actions/auth";
 import { initialFormState } from "@/lib/form";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/fields";
+import { StateForm } from "@/components/ui/state-form";
 
 export function SignUpForm() {
   const [state, action] = useActionState(signUp, initialFormState);
   return (
     <Card className="p-6">
       <h1 className="text-xl font-semibold text-slate-900">Criar conta</h1>
-      <form action={action} className="mt-5 space-y-4" noValidate>
-        {state.message ? <Alert tone="error">{state.message}</Alert> : null}
+      <StateForm state={state} action={action} className="mt-5 space-y-4">
         <TextField
           label="Seu nome"
           name="name"
@@ -46,7 +45,7 @@ export function SignUpForm() {
         <SubmitButton className="w-full" pendingText="Criando conta…">
           Criar conta
         </SubmitButton>
-      </form>
+      </StateForm>
       <p className="mt-5 text-center text-sm text-slate-600">
         Já tem conta?{" "}
         <Link href="/entrar" className="font-semibold text-emerald-700 hover:underline">
