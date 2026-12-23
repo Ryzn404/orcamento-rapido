@@ -91,6 +91,12 @@ describe("initialsOf", () => {
     expect(initialsOf("  marina  ")).toBe("M");
     expect(initialsOf("")).toBe("?");
   });
+
+  it("skips emoji and punctuation, which would be cut in half", () => {
+    expect(initialsOf("🔌 Elétrica do Ícaro")).toBe("EÍ");
+    expect(initialsOf("(MD) & Filhos ✅")).toBe("MF");
+    expect(initialsOf("🔌🔌")).toBe("?");
+  });
 });
 
 describe("publicQuoteView", () => {
