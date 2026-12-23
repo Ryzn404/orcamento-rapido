@@ -72,6 +72,12 @@ describe("createQuote", () => {
     const quote = await createQuote(db, userId, input(clientId), now);
     expect(quote).toMatchObject({
       status: "draft",
+  test("quotes created at the same time wait for each other", async () => {
+    const { userId, clientId } = await setup();
+    const created = await Promise.all(Array.from({ length: 5 }, () => createQuote(db, userId, input(clientId), now)));
+    expect(created.map((quote) => quote.number).sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+
       subtotalCents: 19775,
       discountCents: 1978,
       totalCents: 17797,
