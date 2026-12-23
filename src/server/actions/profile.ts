@@ -6,7 +6,7 @@ import { formatDocument } from "@/domain/documents";
 import { formatPhone } from "@/domain/phone";
 import { profileSchema } from "@/domain/schemas";
 import { fieldErrors, formValues, type FormState } from "@/lib/form";
-import { MAX_LOGO_BYTES, logoToDataUrl } from "@/lib/logo";
+import { LOGO_TOO_BIG, MAX_LOGO_BYTES, logoToDataUrl } from "@/lib/logo";
 import { requireUser } from "../session";
 import { upsertProfile } from "../repositories/profiles";
 
@@ -23,7 +23,7 @@ export async function saveProfile(_state: FormState, formData: FormData): Promis
   const file = formData.get("logo");
   if (file instanceof File && file.size > 0) {
     if (file.size > MAX_LOGO_BYTES) {
-      errors.logo = "A logo pode ter no máximo 300 KB.";
+      errors.logo = LOGO_TOO_BIG;
     } else {
       const result = logoToDataUrl(new Uint8Array(await file.arrayBuffer()));
       if (result.ok) logoDataUrl = result.dataUrl;

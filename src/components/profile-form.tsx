@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId, useState, type ChangeEvent } from "react";
 import { PIX_KEY_TYPES } from "@/domain/pix-key";
-import { initialFormState } from "@/lib/form";
+import { initialFormState, type FormState } from "@/lib/form";
+import { logoFileError } from "@/lib/logo";
 import { saveProfile } from "@/server/actions/profile";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { SelectField, TextField, controlClass } from "@/components/ui/fields";
+import { StateForm } from "@/components/ui/state-form";
 
 export type ProfileFormValues = {
   businessName: string;
@@ -22,11 +23,22 @@ export function ProfileForm({ initial, logoDataUrl }: { initial: ProfileFormValu
   const [state, action] = useActionState(saveProfile, initialFormState);
   const v = { ...initial, ...state.values };
   const errors = state.fieldErrors ?? {};
+  const logoId = useId();
+  // The check made when a logo is chosen replaces the answer of the server, until the next answer.
+  const [checked, setChecked] = useState<{ state: FormState; error: string | null } | null>(null);
+  const logoError = checked?.state === state ? checked.error : errors.logo;
+
+  async function checkLogo({ currentTarget: input }: ChangeEvent<HTMLInputElement>) {
+    const file = input.files?.[0];
+    const error = file ? await logoFileError(file) : null;
+    if (input.files?.[0] !== file) return; // another one was chosen meanwhile
+    if (error) input.value = "";
+    setChecked({ state, error });
+  }
+
   return (
     <Card className="p-6">
-      <form action={action} className="space-y-5" noValidate>
-        {state.success ? <Alert tone="success">{state.success}</Alert> : null}
-        {state.message ? <Alert tone="error">{state.message}</Alert> : null}
+      <StateForm state={state} action={action} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Nome ou empresa"
@@ -107,25 +119,26 @@ export function ProfileForm({ initial, logoDataUrl }: { initial: ProfileFormValu
               </label>
             </div>
           ) : null}
-          <label htmlFor="logo" className="block text-sm text-slate-700">
+          <label htmlFor={logoId} className="block text-sm text-slate-700">
             {logoDataUrl ? "Trocar logo" : "Enviar logo"}
           </label>
           <input
-            id="logo"
+            id={logoId}
             name="logo"
             type="file"
             accept="image/png,image/jpeg"
-            aria-invalid={errors.logo ? true : undefined}
-            aria-describedby="logo-help"
-            className={`${controlClass(errors.logo)} file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium`}
+            onChange={checkLogo}
+            aria-invalid={logoError ? true : undefined}
+            aria-describedby={`${logoId}-help`}
+            className={`${controlClass(logoError ?? undefined)} file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium`}
           />
-          <p id="logo-help" className={`mt-1 text-xs ${errors.logo ? "text-sm text-rose-700" : "text-slate-500"}`}>
-            {errors.logo ?? "PNG ou JPEG, até 300 KB. Aparece no orçamento e no PDF."}
+          <p id={`${logoId}-help`} role="status" className={`mt-1 ${logoError ? "text-sm text-rose-700" : "text-xs text-slate-500"}`}>
+            {logoError ?? "PNG ou JPEG, até 300 KB. Aparece no orçamento e no PDF."}
           </p>
         </fieldset>
 
         <SubmitButton>Salvar perfil</SubmitButton>
-      </form>
+      </StateForm>
     </Card>
   );
 }
