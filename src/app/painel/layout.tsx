@@ -1,8 +1,8 @@
 import { Suspense } from "react";
+import { AccountGuard } from "@/components/account-guard";
 import { BrandMark } from "@/components/brand";
 import { NavAnchor } from "@/components/nav-anchor";
 import { NavLink } from "@/components/nav-link";
-import { OneAccountPerTab } from "@/components/one-account-per-tab";
 import { getCurrentUser } from "@/server/session";
 
 const NAV_ITEMS = [
@@ -17,7 +17,7 @@ async function UserMenu() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-3">
-      <OneAccountPerTab id={user.id} />
+      <AccountGuard id={user.id} />
       <span title={user.name} className="hidden max-w-32 truncate text-sm text-slate-600 sm:block md:max-w-56">
         {user.name}
       </span>
