@@ -26,101 +26,89 @@ const text = (min: number, max: number, label: string) =>
     .min(min, `${label} precisa ter pelo menos ${min} caractere${min > 1 ? "s" : ""}.`)
     .max(max, `${label} pode ter no máximo ${max} caracteres.`);
 
+/**
+ * Lets a check that needs several fields run when other fields are wrong, so
+ * that the form shows every error at once. By default zod skips it.
+ */
+const whenValid = (...fields: string[]) => ({
+  // An issue without a path: the value is not even an object.
+  when: ({ issues }: z.core.ParsePayload) =>
+    issues.every(({ path = [] }) => path.length > 0 && !fields.includes(String(path[0]))),
+});
+
+const price = z.string().transform((value, ctx) => {
+  const cents = parseBRL(value);
+  if (cents !== null && cents <= MAX_CENTS) return cents;
+  ctx.addIssue({ code: "custom", message: cents === null ? "Valor inválido." : MAX_CENTS_MESSAGE });
+  return z.NEVER;
+});
+
 const PIX_KEY_TYPE_VALUES = ["cpf", "cnpj", "email", "phone", "evp"] as const satisfies readonly PixKeyType[];
+
+/** The name and the city go into the Pix code, which only carries printable ASCII. */
+const hasPixText = (value: string) => toEmvText(value, 1) !== "";
 
 export const profileSchema = z
   .object({
-    businessName: text(2, 80, "O nome"),
-    document: z.string(),
-    phone: z.string(),
-    city: text(2, 60, "A cidade"),
+    businessName: text(2, 80, "O nome").refine(
+      hasPixText,
+      "Use letras de A a Z ou números: o nome vai no código Pix.",
+    ),
+    document: z.string().transform((value, ctx) => {
+      const document = normalizeDocument(value);
+      if (document) return document;
+      ctx.addIssue({ code: "custom", message: "CPF ou CNPJ inválido." });
+      return z.NEVER;
+    }),
+    phone: z.string().transform((value, ctx) => {
+      const phone = normalizeBrazilianPhone(value);
+      if (phone) return phone;
+      ctx.addIssue({ code: "custom", message: "Telefone inválido. Use DDD + número." });
+      return z.NEVER;
+    }),
+    city: text(2, 60, "A cidade").refine(
+      hasPixText,
+      "Use letras de A a Z ou números: a cidade vai no código Pix.",
+    ),
     pixKeyType: z.enum(PIX_KEY_TYPE_VALUES, "Escolha o tipo da chave Pix."),
     pixKey: z.string(),
   })
-  .transform((data, ctx) => {
-    // Both go into the Pix code, which only carries printable ASCII.
-    const hasPixText = (value: string) => toEmvText(value, 1) !== "";
-    const nameFits = hasPixText(data.businessName);
-    if (!nameFits) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["businessName"],
-        message: "Use letras de A a Z ou números: o nome vai no código Pix.",
-      });
-    }
-    const cityFits = hasPixText(data.city);
-    if (!cityFits) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["city"],
-        message: "Use letras de A a Z ou números: a cidade vai no código Pix.",
-      });
-    }
-
-    const document = normalizeDocument(data.document);
-    if (!document) ctx.addIssue({ code: "custom", path: ["document"], message: "CPF ou CNPJ inválido." });
-
-    const phone = normalizeBrazilianPhone(data.phone);
-    if (!phone) ctx.addIssue({ code: "custom", path: ["phone"], message: "Telefone inválido. Use DDD + número." });
-
+  .superRefine((data, ctx) => {
     const pix = normalizePixKey(data.pixKeyType, data.pixKey);
-    if (!pix.ok) ctx.addIssue({ code: "custom", path: ["pixKey"], message: pix.error });
-
-    if (!nameFits || !cityFits || !document || !phone || !pix.ok) return z.NEVER;
-    return {
-      businessName: data.businessName,
-      document: document.value,
-      documentType: document.type,
-      phone,
-      city: data.city,
-      pixKeyType: data.pixKeyType,
-      pixKey: pix.key,
-    };
-  });
+    if (pix.ok) data.pixKey = pix.key;
+    else ctx.addIssue({ code: "custom", path: ["pixKey"], message: pix.error });
+  }, whenValid("pixKeyType", "pixKey"))
+  .transform(({ document, ...data }) => ({ ...data, document: document.value, documentType: document.type }));
 
 export type ProfileInput = z.output<typeof profileSchema>;
 
 export const serviceSchema = z
-  .object({
-    name: text(2, 80, "O nome"),
-    unit: text(1, 20, "A unidade"),
-    defaultPrice: z.string(),
-  })
-  .transform((data, ctx) => {
-    const cents = parseBRL(data.defaultPrice);
-    if (cents === null || cents > MAX_CENTS) {
-      const message = cents === null ? "Valor inválido." : MAX_CENTS_MESSAGE;
-      ctx.addIssue({ code: "custom", path: ["defaultPrice"], message });
-      return z.NEVER;
-    }
-    return { name: data.name, unit: data.unit, defaultPriceCents: cents };
-  });
+  .object({ name: text(2, 80, "O nome"), unit: text(1, 20, "A unidade"), defaultPrice: price })
+  .transform(({ defaultPrice, ...data }) => ({ ...data, defaultPriceCents: defaultPrice }));
 
 export type ServiceInput = z.output<typeof serviceSchema>;
 
-export const clientSchema = z
-  .object({
-    name: text(2, 80, "O nome"),
-    whatsapp: z.string().trim().optional(),
-    email: z.string().trim().optional(),
-  })
-  .transform((data, ctx) => {
-    const whatsapp = data.whatsapp ? normalizeBrazilianPhone(data.whatsapp) : null;
-    if (data.whatsapp && !whatsapp) {
-      ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "WhatsApp inválido. Use DDD + número." });
+/** The contact fields are optional: empty is saved as null. */
+export const clientSchema = z.object({
+  name: text(2, 80, "O nome"),
+  whatsapp: z.string().transform((value, ctx) => {
+    if (!value.trim()) return null;
+    const whatsapp = normalizeBrazilianPhone(value);
+    if (whatsapp) return whatsapp;
+    ctx.addIssue({ code: "custom", message: "WhatsApp inválido. Use DDD + número." });
+    return z.NEVER;
+  }),
+  email: z.string().transform((value, ctx) => {
+    const email = value.trim().toLowerCase();
+    if (!email) return null;
+    if (email.length > MAX_EMAIL_LENGTH) {
+      ctx.addIssue({ code: "custom", message: `O e-mail pode ter no máximo ${MAX_EMAIL_LENGTH} caracteres.` });
+    } else if (!z.email().safeParse(email).success) {
+      ctx.addIssue({ code: "custom", message: "E-mail inválido." });
     }
-    const email = data.email ? data.email.toLowerCase() : null;
-    if (email && email.length > MAX_EMAIL_LENGTH) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["email"],
-        message: `O e-mail pode ter no máximo ${MAX_EMAIL_LENGTH} caracteres.`,
-      });
-    } else if (email && !z.email().safeParse(email).success) {
-      ctx.addIssue({ code: "custom", path: ["email"], message: "E-mail inválido." });
-    }
-    return { name: data.name, whatsapp, email };
-  });
+    return email;
+  }),
+});
 
 export type ClientInput = z.output<typeof clientSchema>;
 
@@ -139,14 +127,7 @@ const quoteItemSchema = z
       }
       return milli;
     }),
-    unitPrice: z.string().transform((value, ctx) => {
-      const cents = parseBRL(value);
-      if (cents === null || cents > MAX_CENTS) {
-        ctx.addIssue({ code: "custom", message: cents === null ? "Valor inválido." : MAX_CENTS_MESSAGE });
-        return z.NEVER;
-      }
-      return cents;
-    }),
+    unitPrice: price,
   })
   .transform(({ serviceId, description, unit, quantity, unitPrice }) => ({
     serviceId: serviceId ?? null,
@@ -156,11 +137,25 @@ const quoteItemSchema = z
     unitPriceCents: unitPrice,
   }));
 
+const DISCOUNT_TYPES = ["none", "percent", "amount"] as const;
+
+/** undefined when the value cannot be read; zero is no discount. */
+function parseDiscount(type: (typeof DISCOUNT_TYPES)[number], value: string): Discount | undefined {
+  if (type === "none") return null;
+  const parsed = type === "percent" ? parsePercent(value) : parseBRL(value);
+  if (parsed === null) return undefined;
+  if (parsed === 0) return null;
+  return type === "percent" ? { type, basisPoints: parsed } : { type, cents: parsed };
+}
+
+const subtotalOf = (items: z.output<typeof quoteItemSchema>[]) =>
+  calcQuoteTotals({ items, discount: null, depositPercent: 0 }).subtotalCents;
+
 export const quoteFormSchema = z
   .object({
     clientId: z.string().min(1, "Escolha um cliente."),
     items: z.array(quoteItemSchema).min(1, "Adicione pelo menos um item.").max(50, "Máximo de 50 itens."),
-    discountType: z.enum(["none", "percent", "amount"]),
+    discountType: z.enum(DISCOUNT_TYPES),
     discountValue: z.string().default(""),
     validityDays: z.coerce
       .number("Validade inválida.")
@@ -174,43 +169,25 @@ export const quoteFormSchema = z
       .max(100, "O sinal vai até 100%."),
     terms: z.string().trim().max(2000, "As condições podem ter no máximo 2000 caracteres.").default(""),
   })
-  .transform((data, ctx) => {
-    const { subtotalCents } = calcQuoteTotals({ items: data.items, discount: null, depositPercent: 0 });
-    if (subtotalCents > MAX_PIX_AMOUNT_CENTS) {
-      const message = `O orçamento pode somar no máximo ${brl(MAX_PIX_AMOUNT_CENTS)}.`;
-      ctx.addIssue({ code: "custom", path: ["items"], message });
-      return z.NEVER;
-    }
-
-    let discount: Discount = null;
-    if (data.discountType === "percent") {
-      const basisPoints = parsePercent(data.discountValue);
-      if (basisPoints === null) {
-        ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Percentual inválido (0 a 100)." });
-        return z.NEVER;
-      }
-      if (basisPoints > 0) discount = { type: "percent", basisPoints };
-    } else if (data.discountType === "amount") {
-      const cents = parseBRL(data.discountValue);
-      if (cents === null) {
-        ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Valor inválido." });
-        return z.NEVER;
-      }
-      if (cents > subtotalCents) {
-        ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Desconto maior que o subtotal." });
-        return z.NEVER;
-      }
-      if (cents > 0) discount = { type: "amount", cents };
-    }
-    return {
-      clientId: data.clientId,
-      items: data.items,
-      discount,
-      validityDays: data.validityDays,
-      depositPercent: data.depositPercent,
-      terms: data.terms,
-    };
-  });
+  .superRefine(({ discountType, discountValue }, ctx) => {
+    if (parseDiscount(discountType, discountValue) !== undefined) return;
+    const message = discountType === "percent" ? "Percentual inválido (0 a 100)." : "Valor inválido.";
+    ctx.addIssue({ code: "custom", path: ["discountValue"], message });
+  }, whenValid("discountType", "discountValue"))
+  .superRefine(({ items }, ctx) => {
+    if (subtotalOf(items) <= MAX_PIX_AMOUNT_CENTS) return;
+    const message = `O orçamento pode somar no máximo ${brl(MAX_PIX_AMOUNT_CENTS)}.`;
+    ctx.addIssue({ code: "custom", path: ["items"], message });
+  }, whenValid("items"))
+  .superRefine(({ items, discountType, discountValue }, ctx) => {
+    const discount = parseDiscount(discountType, discountValue);
+    if (discount?.type !== "amount" || discount.cents <= subtotalOf(items)) return;
+    ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Desconto maior que o subtotal." });
+  }, whenValid("items", "discountType", "discountValue"))
+  .transform(({ discountType, discountValue, ...data }) => ({
+    ...data,
+    discount: parseDiscount(discountType, discountValue) ?? null,
+  }));
 
 export type QuoteFormValues = z.input<typeof quoteFormSchema>;
 export type QuoteInput = z.output<typeof quoteFormSchema>;
