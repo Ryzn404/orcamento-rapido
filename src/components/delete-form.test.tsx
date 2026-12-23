@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Activity } from "react";
+import { Activity, StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormState } from "@/lib/form";
 import { DeleteForm } from "./delete-form";
@@ -32,6 +32,80 @@ describe("DeleteForm", () => {
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Confirmar exclusão de Carla Mendes" }));
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir Carla Mendes" }));
+  });
+
+  it("goes back to the button when the item cannot be deleted", async () => {
+    const user = userEvent.setup();
+    render(<DeleteForm action={async () => ({ message: "Este cliente tem orçamentos." })} id="c1" itemName="Ana" />);
+    await user.click(screen.getByRole("button", { name: "Excluir Ana" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir Ana" }));
+  });
+
+  it("goes on to the next item, the one before or the title when the item is deleted", async () => {
+    function List() {
+      const [names, setNames] = useState(["Ana", "Bia", "Caio"]);
+      const remove = async (_state: FormState, formData: FormData): Promise<FormState> => {
+        setNames((all) => all.filter((name) => name !== formData.get("id")));
+        return {};
+      };
+      return (
+        <main>
+          <h1 tabIndex={-1}>Clientes</h1>
+          <ul>
+            <li aria-hidden>Cliente</li>
+            {names.map((name) => (
+              <li key={name}>
+                <a href={`#${name}`}>Editar {name}</a>
+                <DeleteForm id={name} itemName={name} action={remove} />
+              </li>
+            ))}
+          </ul>
+        </main>
+      );
+    }
+    const user = userEvent.setup();
+    render(<List />);
+    async function focusAfterDeleting(name: string) {
+      await user.click(screen.getByRole("button", { name: `Excluir ${name}` }));
+      await user.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+      await waitFor(() => expect(screen.queryByText(`Editar ${name}`)).toBeNull());
+      return document.activeElement?.textContent;
+    }
+    expect(await focusAfterDeleting("Bia")).toBe("Editar Caio");
+    expect(await focusAfterDeleting("Caio")).toBe("Editar Ana");
+    expect(await focusAfterDeleting("Ana")).toBe("Clientes");
+  });
+
+  it("leaves the focus alone until something is asked or deleted", async () => {
+    const page = (mode: "visible" | "hidden") => (
+      <StrictMode>
+        <ul>
+          <Activity mode={mode}>
+            {["Ana", "Bia"].map((name) => (
+              <li key={name}>
+                <a href={`#${name}`} autoFocus={name === "Ana"}>
+                  Editar {name}
+                </a>
+                <DeleteForm action={async () => ({})} id={name} itemName={name} />
+              </li>
+            ))}
+          </Activity>
+        </ul>
+      </StrictMode>
+    );
+    const { rerender } = render(page("visible"));
+    screen.getByText("Editar Ana").focus();
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    expect(document.activeElement).toBe(screen.getByText("Editar Ana"));
+
+    // Asked, but the page was left without an answer.
+    await userEvent.click(screen.getByRole("button", { name: "Excluir Ana" }));
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("does not take the second click of a double click as the answer", async () => {
