@@ -65,6 +65,11 @@ function openCatalog(event: KeyboardEvent<HTMLSelectElement>) {
   event.currentTarget.showPicker();
 }
 
+type Draft = { initial: QuoteFormInitial; version?: number };
+
+/** What was typed in this tab and not saved yet. */
+const drafts = new Map<string, Draft>();
+
 type QuoteFormProps = {
   clients: QuoteFormClient[];
   services: QuoteFormService[];
@@ -76,15 +81,18 @@ type QuoteFormProps = {
   cancelHref: string;
   /** extra warning shown above the form (e.g. "saving resends the quote") */
   notice?: string;
+  /** whose draft this is, and of which quote: what is typed is kept under it until it is saved or cancelled */
+  draftKey?: string;
 };
 
 /**
- * Next keeps a page that was visited mounted, so a draft survives a trip to "Clientes". Once something
- * is typed, the form stays on the version of the quote it started from (a newer one is reported when
- * saving); before that it follows the server. Saving or cancelling leaves nothing behind.
+ * What was typed waits while the user goes to "Clientes" or "Catálogo": Next keeps the last pages
+ * mounted, and draftKey covers the longer trips. Once something is typed, the form stays on the version
+ * of the quote it started from (a newer one is reported when saving); before that it follows the
+ * server. Saving or cancelling leaves nothing behind.
  */
-export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormProps) {
-  const [draftOf, setDraftOf] = useState<Pick<QuoteFormProps, "version"> & { initial: QuoteFormInitial } | null>(null);
+export function QuoteForm({ initial = DEFAULTS, version, draftKey, ...props }: QuoteFormProps) {
+  const [draftOf, setDraftOf] = useState<Draft | null>(() => (draftKey && drafts.get(draftKey)) || null);
   const [generation, setGeneration] = useState(0);
   const finished = useRef(false);
   const setFinished = useCallback((value: boolean) => {
@@ -95,10 +103,11 @@ export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormPr
     () => () => {
       if (!finished.current) return;
       finished.current = false;
+      if (draftKey) drafts.delete(draftKey);
       setDraftOf(null);
       setGeneration((n) => n + 1);
     },
-    [],
+    [draftKey],
   );
 
   const source = draftOf ?? { initial, version };
@@ -108,6 +117,7 @@ export function QuoteForm({ initial = DEFAULTS, version, ...props }: QuoteFormPr
       {...props}
       {...source}
       onEdit={() => setDraftOf(source)}
+      keepDraft={draftKey && draftOf ? (typed) => drafts.set(draftKey, { initial: typed, version: source.version }) : undefined}
       setFinished={setFinished}
     />
   );
@@ -122,10 +132,13 @@ function QuoteFormFields({
   cancelHref,
   notice,
   onEdit,
+  keepDraft,
   setFinished,
-}: QuoteFormProps & {
+}: Omit<QuoteFormProps, "draftKey"> & {
   initial: QuoteFormInitial;
   onEdit: () => void;
+  /** given what is typed at the moment, once something is */
+  keepDraft?: (typed: QuoteFormInitial) => void;
   /** true while a save is running or after Cancelar: if the page is left now, the draft is over */
   setFinished: (finished: boolean) => void;
 }) {
@@ -216,6 +229,10 @@ function QuoteFormFields({
     depositPercent,
     terms,
   };
+
+  useEffect(() => {
+    keepDraft?.(payload);
+  });
 
   const atLimit = items.length >= MAX_ITEMS;
 

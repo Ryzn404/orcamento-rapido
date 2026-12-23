@@ -56,6 +56,8 @@ async function EditQuote({ params }: Pick<PageProps<"/painel/orcamentos/[id]/edi
     <>
       <PageHeader title={`Editar orçamento ${view.numberLabel}`} />
       <QuoteForm
+        key={`${user.id}/${id}`}
+        draftKey={`${user.id}/${id}`}
         clients={clients.map((c) => ({ id: c.id, name: c.name }))}
         services={services.map((s) => ({ id: s.id, name: s.name, unit: s.unit, defaultPriceCents: s.defaultPriceCents }))}
         action={saveQuote.bind(null, id)}

@@ -159,6 +159,35 @@ describe("QuoteForm draft", () => {
     expect(terms().value).toBe("");
   });
 
+  it("keeps what was typed even when Next drops the page, for that account and until Cancelar", async () => {
+    const user = userEvent.setup();
+    const visit = (draftKey: string) =>
+      render(<QuoteForm clients={clients} services={services} action={noopAction} cancelHref="/painel" draftKey={draftKey} />);
+    const first = visit("u1");
+    await user.click(screen.getByRole("button", { name: "Adicionar item avulso" }));
+    await user.type(screen.getByLabelText("Descrição"), "Rodapé");
+    first.unmount();
+
+    const other = visit("u2");
+    expect(screen.queryByLabelText("Descrição")).toBeNull();
+    other.unmount();
+
+    const second = visit("u1");
+    expect(screen.getByLabelText("Descrição")).toHaveProperty("value", "Rodapé");
+    await user.type(screen.getByLabelText("Descrição"), " de madeira");
+    second.unmount();
+
+    const third = visit("u1");
+    expect(screen.getByLabelText("Descrição")).toHaveProperty("value", "Rodapé de madeira");
+    const cancel = screen.getByRole("link", { name: "Cancelar" });
+    cancel.addEventListener("click", (event) => event.preventDefault()); // jsdom does not navigate
+    await user.click(cancel);
+    third.unmount();
+
+    visit("u1");
+    expect(screen.queryByLabelText("Descrição")).toBeNull();
+  });
+
   it("follows the saved quote until something is typed, then stays on the version it started from", async () => {
     const user = userEvent.setup();
     const { rerender } = render(page("visible", { initial: quote("v1"), version: 1 }));
