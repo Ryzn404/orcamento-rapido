@@ -36,6 +36,16 @@ test("an expired session goes to the login page, and signing out closes the pane
 
 const TYPED = "Digitado pela demonstração";
 const menu = (page: Page, name: string) => page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name }).click();
+/** From the login page. */
+async function signUp(page: Page) {
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await page.getByLabel("Seu nome").fill("Outra Pessoa");
+  await page.getByLabel("E-mail").filter({ visible: true }).fill(`outra-${Date.now()}@example.com`);
+  await page.getByLabel("Senha").filter({ visible: true }).fill("senha-de-teste");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/painel\/perfil/);
+}
+
 /** Every field in the tab: Next keeps the last pages in the document, hidden. */
 const fieldValues = (page: Page) => page.evaluate(() => [...document.querySelectorAll("input")].map((input) => input.value));
 
@@ -65,14 +75,25 @@ test("another account in the same tab does not see what the one before typed", a
   await context.clearCookies(); // the session is over
   await menu(page, "Catálogo");
   await expect(page).toHaveURL(/\/entrar$/);
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await page.getByLabel("Seu nome").fill("Outra Pessoa");
-  await page.getByLabel("E-mail").filter({ visible: true }).fill(`outra-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").filter({ visible: true }).fill("senha-de-teste");
-  await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page).toHaveURL(/\/painel\/perfil/);
+  await signUp(page);
 
   await expect.poll(() => fieldValues(page)).not.toContain(TYPED);
   await menu(page, "Clientes");
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
+});
+
+test("the other tabs follow when someone else signs in", async ({ page, context }) => {
+  await loginAsDemo(page);
+  await menu(page, "Clientes");
+  await page.getByLabel("Nome", { exact: true }).fill(TYPED);
+
+  const other = await context.newPage();
+  await other.goto("/painel");
+  await other.getByRole("button", { name: "Sair" }).click();
+  await expect(other).toHaveURL(/\/entrar$/);
+  await signUp(other);
+
+  // The clients of the demo account are gone, and what was typed for it is not saved in the new one
+  await expect(page.getByText("Nenhum cliente cadastrado")).toBeVisible();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
 });
