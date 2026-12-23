@@ -8,7 +8,10 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-/** "Excluir" button that asks for confirmation before submitting the delete action. */
+/**
+ * "Excluir" button that asks for confirmation before submitting the delete action. The question takes
+ * a row of its own in the parent (flex-wrap or grid), so nothing moves under the pointer.
+ */
 export function DeleteForm({ action, id, itemName }: { action: FormAction; id: string; itemName: string }) {
   const [state, formAction] = useFormAction(action);
   const [confirming, setConfirming] = useState(false);
@@ -25,22 +28,40 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
     [state],
   );
 
-  /** The focused button is replaced, so the focus moves to what took its place. */
+  /** The focused button is disabled or goes away, so the focus moves along. */
   function ask(next: boolean) {
     flushSync(() => setConfirming(next));
-    (next ? question : opener).current?.focus();
+    const target = next ? question.current : opener.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "nearest" });
   }
 
   return (
-    <div>
+    <>
+      <Button
+        ref={opener}
+        variant="danger"
+        disabled={confirming}
+        onClick={() => ask(true)}
+        aria-label={`Excluir ${itemName}`}
+      >
+        Excluir
+      </Button>
       {confirming ? (
         <form
           ref={question}
           tabIndex={-1}
           action={formAction}
-          className="flex flex-wrap items-center gap-2"
+          className="col-span-full flex basis-full scroll-my-4 flex-wrap items-center gap-2 justify-self-end"
           role="group"
           aria-label={`Confirmar exclusão de ${itemName}`}
+          onClickCapture={(event) => {
+            // The second click of a double click on "Excluir", if the page scrolled in between.
+            if (event.detail > 1) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
         >
           <input type="hidden" name="id" value={id} />
           <span className="wrap-anywhere text-sm text-slate-700">Excluir “{itemName}”?</span>
@@ -51,16 +72,12 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
             Cancelar
           </Button>
         </form>
-      ) : (
-        <Button ref={opener} variant="danger" onClick={() => ask(true)} aria-label={`Excluir ${itemName}`}>
-          Excluir
-        </Button>
-      )}
+      ) : null}
       {state.message && state !== dismissed ? (
-        <Alert tone="error" className="mt-2">
+        <Alert tone="error" className="col-span-full basis-full">
           {state.message}
         </Alert>
       ) : null}
-    </div>
+    </>
   );
 }
