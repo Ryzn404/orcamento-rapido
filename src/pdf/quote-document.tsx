@@ -1,10 +1,12 @@
-import { Document, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Link, Page, StyleSheet, Text, View, type TextProps } from "@react-pdf/renderer";
 import { formatDateBR } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { QuoteView } from "@/server/quote-view";
+import { breakLongWord, toPdfText } from "./pdf-text";
 
 // Built-in Helvetica covers the Latin-1 characters of Portuguese (WinAnsi). It has no
-// U+2212 minus sign, so the discount line uses a plain hyphen.
+// U+2212 minus sign, so the discount line uses a plain hyphen. What users type goes through
+// <UserText>, which replaces the characters that the font does not have.
 const colors = { ink: "#0f172a", muted: "#475569", line: "#e2e8f0", soft: "#f8fafc", brand: "#047857" };
 
 const styles = StyleSheet.create({
@@ -47,7 +49,7 @@ const styles = StyleSheet.create({
   colDescription: { flex: 1, paddingRight: 8 },
   colQuantity: { width: 80, textAlign: "right" },
   colUnit: { width: 80, textAlign: "right" },
-  colTotal: { width: 84, textAlign: "right" },
+  colTotal: { width: 100, textAlign: "right" },
   totals: { marginTop: 12, marginLeft: "auto", width: 230 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
   grandTotal: {
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   status: { marginTop: 20, padding: 10, borderRadius: 6, backgroundColor: "#ecfdf5", color: "#065f46" },
-  terms: { lineHeight: 1.4 },
+  terms: { fontSize: 10, lineHeight: 1.4 }, // without fontSize, react-pdf spaces the lines for 18 pt
   link: { color: colors.brand, textDecoration: "none" },
   footer: {
     position: "absolute",
@@ -74,6 +76,14 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
+
+function UserText({ children, longestWord, ...props }: Omit<TextProps, "children"> & { children: string; longestWord?: number }) {
+  return (
+    <Text {...props} hyphenationCallback={(word) => breakLongWord(word, longestWord)}>
+      {toPdfText(children) || "-"}
+    </Text>
+  );
+}
 
 function validityText(view: QuoteView): string {
   if (view.expiresAt) return `Válido até ${formatDateBR(view.expiresAt)}`;
@@ -121,11 +131,9 @@ export function QuoteDocument({ view }: { view: QuoteView }) {
               <Text style={styles.monogram}>{view.provider.initials}</Text>
             )}
             <View>
-              <Text style={styles.businessName}>{view.provider.businessName}</Text>
+              <UserText style={styles.businessName}>{view.provider.businessName}</UserText>
               <Text style={styles.small}>{view.provider.documentLabel}</Text>
-              <Text style={styles.small}>
-                {view.provider.city} · {view.provider.phoneLabel}
-              </Text>
+              <UserText style={styles.small}>{`${view.provider.city} · ${view.provider.phoneLabel}`}</UserText>
             </View>
           </View>
           <View style={styles.quoteBox}>
@@ -138,9 +146,9 @@ export function QuoteDocument({ view }: { view: QuoteView }) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Cliente</Text>
-          <Text style={styles.clientName}>{view.client.name}</Text>
+          <UserText style={styles.clientName}>{view.client.name}</UserText>
           {view.client.whatsappLabel ? <Text style={styles.small}>{view.client.whatsappLabel}</Text> : null}
-          {view.client.email ? <Text style={styles.small}>{view.client.email}</Text> : null}
+          {view.client.email ? <UserText style={styles.small}>{view.client.email}</UserText> : null}
         </View>
 
         <View style={styles.section}>
@@ -152,45 +160,46 @@ export function QuoteDocument({ view }: { view: QuoteView }) {
           </View>
           {view.items.map((item) => (
             <View key={item.id} style={styles.row} wrap={false}>
-              <Text style={styles.colDescription}>{item.description}</Text>
-              <Text style={styles.colQuantity}>
-                {item.quantityLabel} {item.unit}
-              </Text>
+              <UserText style={styles.colDescription}>{item.description}</UserText>
+              <UserText style={styles.colQuantity} longestWord={12}>{`${item.quantityLabel} ${item.unit}`}</UserText>
               <Text style={styles.colUnit}>{formatBRL(item.unitPriceCents)}</Text>
               <Text style={styles.colTotal}>{formatBRL(item.totalCents)}</Text>
             </View>
           ))}
-
-          <View style={styles.totals} wrap={false}>
-            <View style={styles.totalRow}>
-              <Text>Subtotal</Text>
-              <Text>{formatBRL(view.subtotalCents)}</Text>
-            </View>
-            {view.discountLabel ? (
-              <View style={styles.totalRow}>
-                <Text>{view.discountLabel}</Text>
-                <Text>- {formatBRL(view.discountCents)}</Text>
-              </View>
-            ) : null}
-            <View style={styles.grandTotal}>
-              <Text>Total</Text>
-              <Text>{formatBRL(view.totalCents)}</Text>
-            </View>
-            {view.depositCents > 0 ? (
-              <View style={styles.totalRow}>
-                <Text>Sinal ({view.depositPercent}%)</Text>
-                <Text>{formatBRL(view.depositCents)}</Text>
-              </View>
-            ) : null}
-          </View>
         </View>
 
-        {status ? <Text style={styles.status}>{status}</Text> : null}
+        {/* Outside the table: its fixed header would repeat on a page that only has the totals. */}
+        <View style={styles.totals} wrap={false}>
+          <View style={styles.totalRow}>
+            <Text>Subtotal</Text>
+            <Text>{formatBRL(view.subtotalCents)}</Text>
+          </View>
+          {view.discountLabel ? (
+            <View style={styles.totalRow}>
+              <Text>{view.discountLabel}</Text>
+              <Text>- {formatBRL(view.discountCents)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.grandTotal}>
+            <Text>Total</Text>
+            <Text>{formatBRL(view.totalCents)}</Text>
+          </View>
+          {view.depositCents > 0 ? (
+            <View style={styles.totalRow}>
+              <Text>Sinal ({view.depositPercent}%)</Text>
+              <Text>{formatBRL(view.depositCents)}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {status ? <UserText style={styles.status}>{status}</UserText> : null}
 
         {view.terms ? (
-          <View style={styles.section} wrap={false}>
-            <Text style={styles.sectionTitle}>Condições</Text>
-            <Text style={styles.terms}>{view.terms}</Text>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle} minPresenceAhead={40}>
+              Condições
+            </Text>
+            <UserText style={styles.terms}>{view.terms}</UserText>
           </View>
         ) : null}
 
@@ -205,9 +214,7 @@ export function QuoteDocument({ view }: { view: QuoteView }) {
         ) : null}
 
         <View style={styles.footer} fixed>
-          <Text>
-            {view.provider.businessName} · Orçamento {view.numberLabel}
-          </Text>
+          <UserText>{`${view.provider.businessName} · Orçamento ${view.numberLabel}`}</UserText>
           <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>
       </Page>
