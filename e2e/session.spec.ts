@@ -98,7 +98,7 @@ test("the other tabs follow when someone else signs in", async ({ page, context 
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
 });
 
-test("too many wrong passwords close the login for a while, in the form and in the route behind it", async ({ page, baseURL }) => {
+test("too many wrong passwords close the login for a while, in the form and in the route behind it", async ({ page }) => {
   const email = `errada-${Date.now()}@example.com`;
   await page.goto("/entrar");
   const attempt = async (answer: RegExp) => {
@@ -111,10 +111,13 @@ test("too many wrong passwords close the login for a while, in the form and in t
   for (let i = 0; i < 5; i++) await attempt(/E-mail ou senha incorretos/);
   await attempt(/Muitas tentativas com a senha errada\. Tente de novo em 1[45] minutos\./);
 
-  const data = { email, password: "senha-errada" };
-  const response = await page.request.post("/api/auth/sign-in/email", { data, headers: { origin: baseURL! } });
-  expect(response.status()).toBe(429);
-  expect((await response.json()).code).toBe("TOO_MANY_LOGIN_ATTEMPTS");
+  // Sent by the page, to come from the same address: page.request may use IPv6 where the browser uses IPv4
+  const answer = await page.evaluate(async (body) => {
+    const headers = { "content-type": "application/json" };
+    const response = await fetch("/api/auth/sign-in/email", { method: "POST", headers, body });
+    return { status: response.status, code: (await response.json()).code };
+  }, JSON.stringify({ email, password: "senha-errada" }));
+  expect(answer).toEqual({ status: 429, code: "TOO_MANY_LOGIN_ATTEMPTS" });
 
   // Nobody else is locked out
   await page.getByRole("button", { name: "Entrar com a conta de demonstração" }).click();
