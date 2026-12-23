@@ -20,6 +20,12 @@ test("a quote is sent, approved and paid before the JavaScript loads", async ({ 
   const visitor = await browser.newContext();
   const client = await withoutScripts(await visitor.newPage());
   await client.goto(publicUrl);
+  await client.getByText("Pedir ajuste", { exact: true }).click();
+  await client.getByLabel("O que você quer ajustar?").fill("ok");
+  await client.getByRole("button", { name: "Enviar pedido de ajuste" }).click();
+  await expect(client.getByText("A mensagem precisa ter pelo menos 3 caracteres.")).toBeVisible();
+  await expect(client.getByLabel("O que você quer ajustar?")).toHaveValue("ok");
+
   await client.getByRole("button", { name: "Aprovar orçamento" }).click();
   await expect(client.getByText("O nome precisa ter pelo menos 2 caracteres.")).toBeVisible();
   await client.getByLabel("Seu nome").fill("Carla Mendes");

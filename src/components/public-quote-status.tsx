@@ -38,17 +38,7 @@ function Status({ view, token, qrSrc, approve, requestChanges }: PublicQuoteStat
           <Card className="p-5">
             <ApproveForm action={approve} />
           </Card>
-          <details className="group rounded-xl bg-white ring-1 ring-slate-200">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-              Pedir ajuste
-              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 text-slate-500 transition-transform group-open:rotate-180">
-                <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </summary>
-            <div className="px-5 pb-5">
-              <ChangesForm action={requestChanges} />
-            </div>
-          </details>
+          <ChangesForm action={requestChanges} />
         </>
       );
     case "approved":
