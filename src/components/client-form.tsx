@@ -20,7 +20,15 @@ export function ClientForm({ client }: { client?: ClientFormClient }) {
       <StateForm state={state} action={action} className="mt-4 space-y-4">
         {client ? <input type="hidden" name="id" value={client.id} /> : null}
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="Nome" name="name" required autoComplete="off" defaultValue={v?.name ?? client?.name} error={errors.name} />
+          <TextField
+            label="Nome"
+            name="name"
+            required
+            autoComplete="off"
+            autoFocus={Boolean(client)} // "Editar" was pressed in the list below
+            defaultValue={v?.name ?? client?.name}
+            error={errors.name}
+          />
           <TextField
             label="WhatsApp"
             name="whatsapp"
