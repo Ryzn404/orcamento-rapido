@@ -20,6 +20,7 @@ import {
   markPaid,
   markSent,
   QUOTE_STATUSES,
+  quoteVersion,
   QuoteTransitionError,
   recordView,
   requestChanges,
@@ -131,11 +132,26 @@ async function findOwned(tx: Executor, userId: string, id: string): Promise<Quot
   return quote;
 }
 
-export async function updateQuote(db: Db, userId: string, id: string, input: QuoteInput, now: Date): Promise<Quote> {
+/** Refuses to act on a quote that changed after the provider opened the page (see quoteVersion). */
+function assertSeen(quote: Quote, seenVersion: number): void {
+  if (quoteVersion(quote) !== seenVersion) {
+    throw new QuoteTransitionError("stale", "Este orçamento mudou depois que você abriu a página. Confira a versão atual.");
+  }
+}
+
+export async function updateQuote(
+  db: Db,
+  userId: string,
+  id: string,
+  input: QuoteInput,
+  now: Date,
+  seenVersion: number,
+): Promise<Quote> {
   return db.transaction(async (tx) => {
     const current = await findOwned(tx, userId, id);
     // the new validity applies when the edit re-sends the quote
     const patch = afterEdit({ ...current, validityDays: input.validityDays }, now);
+    assertSeen(current, seenVersion);
     await assertClientOwned(tx, userId, input.clientId);
     const { quote, items } = await buildRows(tx, userId, input);
     const [row] = await tx
@@ -160,9 +176,11 @@ async function applyPatch(db: Db, quote: Quote, patch: QuotePatch, now: Date): P
   return row;
 }
 
-export async function sendQuote(db: Db, userId: string, id: string, now: Date): Promise<Quote> {
+export async function sendQuote(db: Db, userId: string, id: string, now: Date, seenVersion: number): Promise<Quote> {
   const quote = await findOwned(db, userId, id);
-  return applyPatch(db, quote, markSent(quote, now), now);
+  const patch = markSent(quote, now);
+  assertSeen(quote, seenVersion);
+  return applyPatch(db, quote, patch, now);
 }
 
 export async function markQuotePaid(db: Db, userId: string, id: string, now: Date): Promise<Quote> {
@@ -204,12 +222,16 @@ async function findPublic(db: Db, token: string): Promise<Quote> {
   return quote;
 }
 
-/** Returns true when this call marked the quote as viewed. The owner does not count. */
+/**
+ * Returns true when this call marked the quote as viewed. The owner does not count, and neither
+ * does a version that is no longer the current one (`seenSentAt`, as in applyAnswer).
+ */
 export async function recordViewByToken(
   db: Db,
   token: string,
   now: Date,
   viewerUserId: string | null,
+  seenSentAt: Date,
 ): Promise<boolean> {
   const quote = await findPublic(db, token).catch(() => null);
   if (!quote || quote.userId === viewerUserId) return false;
@@ -218,7 +240,7 @@ export async function recordViewByToken(
   const rows = await db
     .update(quotes)
     .set({ ...patch, updatedAt: now })
-    .where(and(eq(quotes.id, quote.id), eq(quotes.status, "sent")))
+    .where(and(eq(quotes.id, quote.id), eq(quotes.status, "sent"), eq(quotes.sentAt, seenSentAt)))
     .returning({ id: quotes.id });
   return rows.length > 0;
 }

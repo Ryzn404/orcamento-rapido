@@ -7,9 +7,11 @@ import {
   effectiveStatus,
   markPaid,
   markSent,
+  quoteVersion,
   QuoteTransitionError,
   recordView,
   requestChanges,
+  staleEditMessage,
   type QuoteState,
 } from "./quote-status";
 
@@ -152,5 +154,41 @@ describe("editing", () => {
     expect(canEdit(state("paid"), now)).toBe(false);
     expect(canEdit(state("sent"), now)).toBe(true);
     expect(transitionError(() => afterEdit(state("paid"), now)).code).toBe("not_allowed");
+  });
+});
+
+describe("quoteVersion", () => {
+  const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+  const version = (status: QuoteState["status"], updated: number, sent: number | null, asked: number | null = null) =>
+    quoteVersion({
+      status,
+      updatedAt: at(updated),
+      sentAt: sent === null ? null : at(sent),
+      changesRequestedAt: asked === null ? null : at(asked),
+    });
+
+  test("a draft changes version at each edit and when it is sent", () => {
+    expect(version("draft", 1, null)).not.toBe(version("draft", 2, null));
+    expect(version("sent", 3, 3)).not.toBe(version("draft", 2, null));
+  });
+
+  test("a view by the client is not a new version; a change request and a new send are", () => {
+    expect(version("viewed", 5, 3)).toBe(version("sent", 3, 3));
+    expect(version("changes_requested", 6, 3, 6)).not.toBe(version("viewed", 5, 3));
+    expect(version("sent", 8, 8, 6)).not.toBe(version("changes_requested", 6, 3, 6));
+  });
+});
+
+describe("staleEditMessage", () => {
+  test("shows the client's request, which the provider has not read yet", () => {
+    expect(staleEditMessage({ status: "changes_requested", changesRequestMessage: "Tira a fiação" })).toBe(
+      "O cliente pediu um ajuste enquanto você editava: “Tira a fiação”. Confira o orçamento e salve de novo para enviar esta versão.",
+    );
+  });
+
+  test("otherwise says that saving again replaces the other version", () => {
+    expect(staleEditMessage({ status: "sent", changesRequestMessage: null })).toBe(
+      "Este orçamento mudou em outra janela enquanto você editava. Se salvar de novo, esta versão substitui a outra.",
+    );
   });
 });

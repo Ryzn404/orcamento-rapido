@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClass, type ButtonVariant } from "@/components/ui/button";
 import { initialFormState, type FormState } from "@/lib/form";
 import { deleteDraftAction, markPaidAction, sendQuoteAction } from "@/server/actions/quotes";
-import type { QuoteView } from "@/server/quote-view";
+import type { QuoteActionsView } from "@/server/quote-view";
 
 function ActionForm({
   action,
@@ -55,7 +55,7 @@ function WhatsappButton({ url }: { url: string | null }) {
 }
 
 /** Actions available for the quote's effective status. */
-export function QuoteActions({ view }: { view: QuoteView }) {
+export function QuoteActions({ view }: { view: QuoteActionsView }) {
   const id = view.id;
   // A plain link: the router would take the PDF address as the current page and post the next
   // server action to it.
@@ -70,7 +70,7 @@ export function QuoteActions({ view }: { view: QuoteView }) {
     </ButtonLink>
   );
   const send = (label: string, variant: ButtonVariant = "primary") => (
-    <ActionForm action={sendQuoteAction.bind(null, id)} pendingText="Enviando…" variant={variant}>
+    <ActionForm action={sendQuoteAction.bind(null, id, view.version)} pendingText="Enviando…" variant={variant}>
       {label}
     </ActionForm>
   );

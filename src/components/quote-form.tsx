@@ -62,6 +62,7 @@ export function QuoteForm({
   services,
   action,
   initial = DEFAULTS,
+  version,
   cancelHref,
   notice,
 }: {
@@ -70,6 +71,8 @@ export function QuoteForm({
   /** saveQuote already bound to the quote id (or null when creating) */
   action: Action;
   initial?: QuoteFormInitial;
+  /** version of the quote being edited (see quoteVersion): a newer one is never overwritten silently */
+  version?: number;
   cancelHref: string;
   /** extra warning shown above the form (e.g. "saving resends the quote") */
   notice?: string;
@@ -149,6 +152,7 @@ export function QuoteForm({
   return (
     <form action={formAction} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
+      <input type="hidden" name="version" value={state.values?.version || version || ""} />
       <div className="space-y-6">
         {notice ? <Alert tone="warning">{notice}</Alert> : null}
         {state.message ? <Alert tone="error">{state.message}</Alert> : null}

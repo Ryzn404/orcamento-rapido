@@ -16,19 +16,20 @@ function publicErrorMessage(error: unknown): string {
   return "Não foi possível concluir agora. Tente de novo em instantes.";
 }
 
-/** An answer to an outdated version also refreshes the page, so the client sees the new values. */
+/** A refused answer also refreshes the page: new values, the answer that counted or the expiry notice. */
 function refusedAnswer(error: unknown, token: string, values: FormState["values"]): FormState {
-  if (error instanceof QuoteTransitionError && error.code === "stale") revalidatePath(`/o/${token}`);
+  if (error instanceof QuoteTransitionError) revalidatePath(`/o/${token}`);
   return { message: publicErrorMessage(error), values };
 }
 
 /**
  * Called by <RecordView> from the browser, never during the server render, so link previews
  * (WhatsApp fetches the URL) do not count as a view. The logged-in owner does not count either.
+ * `seenSentAt`: send date (ms) of the version on the client's screen.
  */
-export async function recordQuoteView(token: string): Promise<void> {
+export async function recordQuoteView(token: string, seenSentAt: number): Promise<void> {
   const viewer = await getCurrentUser();
-  await recordViewByToken(getDb(), token, new Date(), viewer?.id ?? null);
+  await recordViewByToken(getDb(), token, new Date(), viewer?.id ?? null, new Date(seenSentAt));
 }
 
 /** `seenSentAt`: send date (ms) of the version on the client's screen. */

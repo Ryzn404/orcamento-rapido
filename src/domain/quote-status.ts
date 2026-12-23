@@ -132,3 +132,25 @@ export function afterEdit(quote: QuoteState, now: Date): QuotePatch {
   }
   return quote.status === "draft" ? {} : sendPatch(quote, now);
 }
+
+/**
+ * Identifies what the provider has on screen (ms). It changes when the provider edits or sends the
+ * quote and when the client asks for changes, but not when the client only opens the link.
+ */
+export function quoteVersion(quote: {
+  status: StoredQuoteStatus;
+  updatedAt: Date;
+  sentAt: Date | null;
+  changesRequestedAt: Date | null;
+}): number {
+  if (quote.status === "draft") return quote.updatedAt.getTime();
+  return Math.max(quote.sentAt?.getTime() ?? 0, quote.changesRequestedAt?.getTime() ?? 0);
+}
+
+/** Why an edit was not saved, for a quote that changed after the form was opened. */
+export function staleEditMessage(quote: { status: StoredQuoteStatus; changesRequestMessage: string | null }): string {
+  if (quote.status === "changes_requested") {
+    return `O cliente pediu um ajuste enquanto você editava: “${quote.changesRequestMessage}”. Confira o orçamento e salve de novo para enviar esta versão.`;
+  }
+  return "Este orçamento mudou em outra janela enquanto você editava. Se salvar de novo, esta versão substitui a outra.";
+}

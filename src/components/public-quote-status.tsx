@@ -39,7 +39,7 @@ export function PublicQuoteStatus({
     case "viewed":
       return (
         <section aria-label="Resposta ao orçamento" className="space-y-4">
-          {view.status === "sent" ? <RecordView token={token} /> : null}
+          {view.status === "sent" ? <RecordView token={token} version={view.sentAt?.getTime() ?? 0} /> : null}
           <Card className="p-5">
             <ApproveForm action={approve} />
           </Card>
