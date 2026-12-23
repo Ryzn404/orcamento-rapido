@@ -36,6 +36,8 @@ async function NewQuote() {
         </Card>
       ) : (
         <QuoteForm
+          key={user.id}
+          draftKey={user.id}
           clients={clients.map((c) => ({ id: c.id, name: c.name }))}
           services={services.map((s) => ({ id: s.id, name: s.name, unit: s.unit, defaultPriceCents: s.defaultPriceCents }))}
           action={saveQuote.bind(null, null)}
