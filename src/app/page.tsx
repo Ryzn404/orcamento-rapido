@@ -1,5 +1,6 @@
 import { Brand } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/button";
+import { showDemoLogin } from "@/lib/demo";
 
 const steps = [
   {
@@ -42,9 +43,11 @@ export default function Home() {
           <ButtonLink href="/cadastro" className="px-5 py-3 text-base">
             Começar grátis
           </ButtonLink>
-          <ButtonLink href="/entrar" variant="secondary" className="px-5 py-3 text-base">
-            Ver a conta de demonstração
-          </ButtonLink>
+          {showDemoLogin() ? (
+            <ButtonLink href="/entrar" variant="secondary" className="px-5 py-3 text-base">
+              Ver a conta de demonstração
+            </ButtonLink>
+          ) : null}
         </div>
 
         <ol className="mt-16 grid gap-4 sm:grid-cols-3">
