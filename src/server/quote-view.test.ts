@@ -106,7 +106,6 @@ describe("quoteActionsView", () => {
     const view = buildQuoteView(quote, NOW, APP);
     expect(quoteActionsView(view)).toEqual({
       id: "q1",
-      version: quote.sentAt!.getTime(),
       status: "sent",
       numberLabel: "0042",
       publicUrl: "https://app.example/o/tok123",

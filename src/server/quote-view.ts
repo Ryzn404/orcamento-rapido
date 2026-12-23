@@ -81,13 +81,13 @@ export function initialsOf(name: string): string {
 
 export type QuoteActionsView = Pick<
   QuoteView,
-  "id" | "version" | "status" | "numberLabel" | "publicUrl" | "clientWhatsappUrl"
+  "id" | "status" | "numberLabel" | "publicUrl" | "clientWhatsappUrl"
 >;
 
 /** What the action buttons need in the browser: the whole view would send the logo along. */
 export function quoteActionsView(view: QuoteView): QuoteActionsView {
-  const { id, version, status, numberLabel, publicUrl, clientWhatsappUrl } = view;
-  return { id, version, status, numberLabel, publicUrl, clientWhatsappUrl };
+  const { id, status, numberLabel, publicUrl, clientWhatsappUrl } = view;
+  return { id, status, numberLabel, publicUrl, clientWhatsappUrl };
 }
 
 /** What the public link may show: the client's contacts stay with the provider. */
