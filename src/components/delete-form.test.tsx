@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FormState } from "@/lib/form";
 import { DeleteForm } from "./delete-form";
@@ -22,5 +23,32 @@ describe("DeleteForm", () => {
 
     expect(await screen.findByText("Este cliente tem orçamentos e não pode ser excluído.")).toBeTruthy();
     expect(calls).toEqual(["c1"]);
+  });
+
+  it("takes the keyboard to the question and back", async () => {
+    const user = userEvent.setup();
+    render(<DeleteForm action={async () => ({})} id="c1" itemName="Carla Mendes" />);
+    await user.click(screen.getByRole("button", { name: "Excluir Carla Mendes" }));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Confirmar exclusão de Carla Mendes" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir Carla Mendes" }));
+  });
+
+  it("is closed, without the old error, when the page is visited again", async () => {
+    const user = userEvent.setup();
+    const action = async () => ({ message: "Este cliente tem orçamentos e não pode ser excluído." });
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <DeleteForm action={action} id="c1" itemName="Carla Mendes" />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await user.click(screen.getByRole("button", { name: "Excluir Carla Mendes" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    await screen.findByRole("alert");
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Excluir Carla Mendes" })).toBeTruthy();
   });
 });
