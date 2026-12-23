@@ -44,7 +44,7 @@ export function DeleteForm({ action, id, itemName }: { action: Action; id: strin
           aria-label={`Confirmar exclusão de ${itemName}`}
         >
           <input type="hidden" name="id" value={id} />
-          <span className="text-sm text-slate-700">Excluir “{itemName}”?</span>
+          <span className="wrap-anywhere text-sm text-slate-700">Excluir “{itemName}”?</span>
           <SubmitButton variant="danger" pendingText="Excluindo…">
             Confirmar exclusão
           </SubmitButton>

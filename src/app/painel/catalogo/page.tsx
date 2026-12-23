@@ -44,8 +44,8 @@ async function CatalogContent({ searchParams }: Pick<PageProps<"/painel/catalogo
                   key={service.id}
                   className="flex flex-col gap-3 px-5 py-4 md:grid md:grid-cols-[1fr_8rem_9rem_14rem] md:items-center md:gap-4"
                 >
-                  <span className="font-medium text-slate-900">{service.name}</span>
-                  <span className="text-sm text-slate-600">
+                  <span className="wrap-anywhere font-medium text-slate-900">{service.name}</span>
+                  <span className="wrap-anywhere text-sm text-slate-600">
                     <span className="md:hidden">Unidade: </span>
                     {service.unit}
                   </span>

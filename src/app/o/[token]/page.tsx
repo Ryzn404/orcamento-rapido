@@ -36,13 +36,13 @@ async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) 
       <header className="flex items-center gap-4">
         {provider.logoDataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- data: URL stored in the profile
-          <img src={provider.logoDataUrl} alt={`Logo de ${provider.businessName}`} className="size-16 rounded-xl object-contain ring-1 ring-slate-200" />
+          <img src={provider.logoDataUrl} alt={`Logo de ${provider.businessName}`} className="size-16 shrink-0 rounded-xl object-contain ring-1 ring-slate-200" />
         ) : (
           <div aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-xl font-bold text-white">
             {provider.initials}
           </div>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 wrap-anywhere">
           <p className="text-lg font-semibold text-slate-900">{provider.businessName}</p>
           <p className="text-sm text-slate-600">{provider.documentLabel}</p>
           <p className="text-sm text-slate-600">
@@ -56,7 +56,7 @@ async function PublicQuote({ params }: Pick<PageProps<"/o/[token]">, "params">) 
           <h1 className="text-xl font-semibold text-slate-900">Orçamento nº {view.numberLabel}</h1>
           <StatusBadge status={view.status} />
         </div>
-        <p className="text-slate-800">Para {view.client.name}</p>
+        <p className="wrap-anywhere text-slate-800">Para {view.client.name}</p>
         <p className="text-sm text-slate-600">
           {view.sentAt ? `Enviado em ${formatDateBR(view.sentAt)}` : null}
           {view.sentAt && view.expiresAt ? " · " : null}
