@@ -1,23 +1,50 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { FormState } from "@/lib/form";
 import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
+/** Where the keyboard goes on when an item of a list is deleted: the next one, the one before or the title. */
+function besideRow(row: Element): HTMLElement | null {
+  const [next, previous] = [row.nextElementSibling, row.previousElementSibling].map((item) =>
+    item?.querySelector<HTMLElement>("a, button"),
+  );
+  return next ?? previous ?? row.closest("main")?.querySelector("h1") ?? null;
+}
+
 /**
  * "Excluir" button that asks for confirmation before submitting the delete action. The question takes
  * a row of its own in the parent (flex-wrap or grid), so nothing moves under the pointer.
  */
 export function DeleteForm({ action, id, itemName }: { action: FormAction; id: string; itemName: string }) {
-  const [state, formAction] = useFormAction(action);
   const [confirming, setConfirming] = useState(false);
   const [dismissed, setDismissed] = useState<FormState | null>(null);
   const question = useRef<HTMLFormElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+
+  const [state, formAction] = useFormAction(async (previous, formData) => {
+    const row = opener.current?.closest("li");
+    const beside = row && besideRow(row);
+    const answer = await action(previous, formData);
+    if (beside && !answer.message) {
+      asked.current = false; // the row is about to go away, with the focus in it
+      beside.focus({ preventScroll: true });
+    }
+    return answer;
+  });
+
+  // The focused button is disabled or goes away when the question opens or closes, so the focus moves along.
+  useLayoutEffect(() => {
+    if (asked.current === confirming) return;
+    asked.current = confirming;
+    const target = confirming ? question.current : opener.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "nearest" });
+  }, [confirming]);
 
   // Next keeps a visited page mounted: leaving it closes the question and drops the old error.
   useLayoutEffect(
@@ -28,13 +55,12 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
     [state],
   );
 
-  /** The focused button is disabled or goes away, so the focus moves along. */
-  function ask(next: boolean) {
-    flushSync(() => setConfirming(next));
-    const target = next ? question.current : opener.current;
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView?.({ block: "nearest" });
-  }
+  useLayoutEffect(
+    () => () => {
+      asked.current = false;
+    },
+    [],
+  );
 
   return (
     <>
@@ -42,7 +68,7 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
         ref={opener}
         variant="danger"
         disabled={confirming}
-        onClick={() => ask(true)}
+        onClick={() => setConfirming(true)}
         aria-label={`Excluir ${itemName}`}
       >
         Excluir
@@ -68,7 +94,7 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
           <SubmitButton variant="danger" pendingText="Excluindo…">
             Confirmar exclusão
           </SubmitButton>
-          <Button variant="ghost" onClick={() => ask(false)}>
+          <Button variant="ghost" onClick={() => setConfirming(false)}>
             Cancelar
           </Button>
         </form>
