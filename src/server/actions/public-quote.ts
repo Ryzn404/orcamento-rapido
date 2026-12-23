@@ -48,7 +48,7 @@ export async function approveQuoteAction(
     return refusedAnswer(error, token, values);
   }
   revalidatePath(`/o/${token}`);
-  return { success: "Orçamento aprovado. Obrigado!" };
+  return {}; // the page now shows the approval
 }
 
 /** `seenSentAt`: send date (ms) of the version on the client's screen. */
@@ -67,5 +67,5 @@ export async function requestChangesAction(
     return refusedAnswer(error, token, values);
   }
   revalidatePath(`/o/${token}`);
-  return { success: "Pedido de ajuste enviado ao prestador." };
+  return {}; // the page now shows the request
 }

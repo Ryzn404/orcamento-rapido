@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AnswerSection } from "@/components/answer-section";
 import { ApproveForm } from "@/components/approve-form";
 import { ChangesForm } from "@/components/changes-form";
 import { PixPanel } from "@/components/pix-panel";
@@ -19,24 +20,20 @@ function Whatsapp({ url, children }: { url: string | null; children: ReactNode }
   );
 }
 
-export function PublicQuoteStatus({
-  view,
-  token,
-  qrSrc,
-  approve,
-  requestChanges,
-}: {
+type PublicQuoteStatusProps = {
   view: QuoteView;
   token: string;
   qrSrc: string | null;
   approve: FormAction;
   requestChanges: FormAction;
-}) {
+};
+
+function Status({ view, token, qrSrc, approve, requestChanges }: PublicQuoteStatusProps) {
   switch (view.status) {
     case "sent":
     case "viewed":
       return (
-        <section aria-label="Resposta ao orçamento" className="space-y-4">
+        <>
           {view.status === "sent" ? <RecordView token={token} version={view.sentAt?.getTime() ?? 0} /> : null}
           <Card className="p-5">
             <ApproveForm action={approve} />
@@ -52,11 +49,11 @@ export function PublicQuoteStatus({
               <ChangesForm action={requestChanges} />
             </div>
           </details>
-        </section>
+        </>
       );
     case "approved":
       return (
-        <section aria-label="Resposta ao orçamento" className="space-y-4">
+        <>
           <Alert tone="success">
             Orçamento aprovado por {view.approvedByName} em {view.approvedAt ? formatDateBR(view.approvedAt) : ""}.
           </Alert>
@@ -74,7 +71,7 @@ export function PublicQuoteStatus({
                 : "O prestador vai entrar em contato com você."}
             </p>
           )}
-        </section>
+        </>
       );
     case "changes_requested":
       return (
@@ -102,4 +99,13 @@ export function PublicQuoteStatus({
     default:
       return null;
   }
+}
+
+export function PublicQuoteStatus(props: PublicQuoteStatusProps) {
+  const { status } = props.view;
+  return (
+    <AnswerSection open={status === "sent" || status === "viewed"}>
+      <Status {...props} />
+    </AnswerSection>
+  );
 }
