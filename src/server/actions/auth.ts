@@ -9,6 +9,7 @@ import { getAuth } from "../auth";
 
 function authErrorMessage(error: unknown): string {
   const code = error instanceof APIError ? String(error.body?.code ?? "") : "";
+  if (code === "TOO_MANY_LOGIN_ATTEMPTS") return String((error as APIError).body?.message);
   if (code.includes("ALREADY_EXISTS")) return "Já existe uma conta com este e-mail.";
   if (code === "INVALID_EMAIL_OR_PASSWORD") return "E-mail ou senha incorretos.";
   if (code === "PASSWORD_TOO_SHORT") return "A senha precisa ter pelo menos 8 caracteres.";

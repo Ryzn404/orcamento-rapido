@@ -97,3 +97,26 @@ test("the other tabs follow when someone else signs in", async ({ page, context 
   await expect(page.getByText("Nenhum cliente cadastrado")).toBeVisible();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
 });
+
+test("too many wrong passwords close the login for a while, in the form and in the route behind it", async ({ page, baseURL }) => {
+  const email = `errada-${Date.now()}@example.com`;
+  await page.goto("/entrar");
+  const attempt = async (answer: RegExp) => {
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("Senha").fill("senha-errada");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.getByText(answer)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
+  };
+  for (let i = 0; i < 5; i++) await attempt(/E-mail ou senha incorretos/);
+  await attempt(/Muitas tentativas com a senha errada\. Tente de novo em 1[45] minutos\./);
+
+  const data = { email, password: "senha-errada" };
+  const response = await page.request.post("/api/auth/sign-in/email", { data, headers: { origin: baseURL! } });
+  expect(response.status()).toBe(429);
+  expect((await response.json()).code).toBe("TOO_MANY_LOGIN_ATTEMPTS");
+
+  // Nobody else is locked out
+  await page.getByRole("button", { name: "Entrar com a conta de demonstração" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+});
