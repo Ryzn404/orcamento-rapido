@@ -123,3 +123,13 @@ test("too many wrong passwords close the login for a while, in the form and in t
   await page.getByRole("button", { name: "Entrar com a conta de demonstração" }).click();
   await expect(page).toHaveURL(/\/painel$/);
 });
+
+test("a made-up address in each request gets past the 5 wrong passwords, but not past the 50 of the e-mail", async ({ request, baseURL }) => {
+  const data = { email: `inventado-${Date.now()}@example.com`, password: "senha-errada" };
+  // `next start` believes the header the visitor sends; Vercel overwrites it
+  const attempt = (address: string) =>
+    request.post("/api/auth/sign-in/email", { data, headers: { origin: baseURL!, "x-forwarded-for": address } });
+  const answers = await Promise.all(Array.from({ length: 60 }, (_, i) => attempt(`203.0.113.${i}`)));
+  expect(answers.filter((answer) => answer.status() === 401)).toHaveLength(50);
+  expect(answers.filter((answer) => answer.status() === 429)).toHaveLength(10);
+});
