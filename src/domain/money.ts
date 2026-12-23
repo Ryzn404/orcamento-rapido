@@ -17,6 +17,7 @@ export function formatBRL(cents: number): string {
  * - With a comma, the comma is the decimal separator and dots group thousands.
  * - Without a comma, a single dot followed by 1–2 final digits is a decimal
  *   point ("10.50"); dots followed by groups of 3 digits group thousands ("1.234").
+ * - No thousands group starts with zero, so "0.500" is half a unit, not 500.
  */
 function parseDecimal(input: string, maxDecimals: number): number | null {
   const text = input.replace(/R\$/g, "").replace(/[\s\u00a0]/g, "");
@@ -25,7 +26,7 @@ function parseDecimal(input: string, maxDecimals: number): number | null {
   let intPart: string;
   let fracPart = "";
 
-  const thousands = /^\d{1,3}(\.\d{3})+$/;
+  const thousands = /^[1-9]\d{0,2}(\.\d{3})+$/;
   if (text.includes(",")) {
     const parts = text.split(",");
     if (parts.length !== 2) return null;
@@ -34,7 +35,7 @@ function parseDecimal(input: string, maxDecimals: number): number | null {
       if (!thousands.test(intPart)) return null;
       intPart = intPart.replace(/\./g, "");
     }
-  } else if (/^\d+\.\d{1,2}$/.test(text)) {
+  } else if (/^(\d+\.\d{1,2}|0+\.\d+)$/.test(text)) {
     [intPart, fracPart] = text.split(".");
   } else if (thousands.test(text)) {
     intPart = text.replace(/\./g, "");
