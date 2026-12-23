@@ -77,7 +77,8 @@ test("another account in the same tab does not see what the one before typed", a
   await expect(page).toHaveURL(/\/entrar$/);
   await signUp(page);
 
-  await expect.poll(() => fieldValues(page)).not.toContain(TYPED);
+  // The tab loads again for the new account, and reading the fields in the middle of that throws: toPass tries again
+  await expect(async () => expect(await fieldValues(page)).not.toContain(TYPED)).toPass();
   await menu(page, "Clientes");
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
 });
