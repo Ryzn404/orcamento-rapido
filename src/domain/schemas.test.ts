@@ -86,6 +86,50 @@ describe("profileSchema", () => {
   });
 });
 
+describe("profileSchema and the Pix code", () => {
+  const profile = { businessName: "Elétrica Duarte", document: "12.ABC.345/01DE-35", phone: "(11) 98765-4321", city: "São Paulo", pixKeyType: "email", pixKey: "contato@duarte.example" };
+
+  test("rejects a name or a city without any character that the Pix code can carry", () => {
+    expect(issues(profileSchema.safeParse({ ...profile, businessName: "电工" }))).toEqual({
+      businessName: "Use letras de A a Z ou números: o nome vai no código Pix.",
+    });
+    expect(issues(profileSchema.safeParse({ ...profile, city: "東京" }))).toEqual({
+      city: "Use letras de A a Z ou números: a cidade vai no código Pix.",
+    });
+  });
+
+  test("keeps accents and emoji when there is something left for the Pix code", () => {
+    expect(profileSchema.parse({ ...profile, businessName: "🔌 Elétrica do Ícaro" }).businessName).toBe("🔌 Elétrica do Ícaro");
+  });
+});
+
+describe("limits of a quote", () => {
+  const item = { ...validQuote.items[0], quantity: "10.000", unitPrice: "999.999,00" };
+
+  test("accepts a subtotal up to R$ 9.999.999.999,99, the most a Pix code can carry", () => {
+    const items = [item, { ...item, quantity: "1", unitPrice: "9.999,99" }];
+    expect(quoteFormSchema.safeParse({ ...validQuote, items }).success).toBe(true);
+  });
+
+  test("rejects a subtotal above that", () => {
+    const items = [item, { ...item, quantity: "1", unitPrice: "10.000,00" }];
+    expect(issues(quoteFormSchema.safeParse({ ...validQuote, items }))).toEqual({
+      items: "O orçamento pode somar no máximo R$ 9.999.999.999,99.",
+    });
+  });
+
+  test("says what the maximum is when a price or a quantity is too big", () => {
+    const items = [{ ...item, quantity: "100.001", unitPrice: "1.000.000,01" }];
+    expect(issues(quoteFormSchema.safeParse({ ...validQuote, items }))).toEqual({
+      "items.0.quantity": "A quantidade máxima é 100.000.",
+      "items.0.unitPrice": "O valor máximo é R$ 1.000.000,00.",
+    });
+    expect(issues(serviceSchema.safeParse({ name: "Visita", unit: "un", defaultPrice: "1.000.000,01" }))).toEqual({
+      defaultPrice: "O valor máximo é R$ 1.000.000,00.",
+    });
+  });
+});
+
 describe("serviceSchema and clientSchema", () => {
   test("service price is read as cents", () => {
     expect(serviceSchema.parse({ name: "Visita técnica", unit: "un", defaultPrice: "120,00" })).toEqual({
@@ -105,6 +149,9 @@ describe("serviceSchema and clientSchema", () => {
       name: "Carla",
       whatsapp: "5511987654321",
       email: "carla@email.example",
+    });
+    expect(issues(clientSchema.safeParse({ name: "Carla", whatsapp: "", email: `${"a".repeat(60)}@${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.${"e".repeat(60)}.br` }))).toEqual({
+      email: "O e-mail pode ter no máximo 254 caracteres.",
     });
     expect(issues(clientSchema.safeParse({ name: "Carla", whatsapp: "123", email: "x" }))).toMatchObject({
       whatsapp: "WhatsApp inválido. Use DDD + número.",

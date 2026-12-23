@@ -78,6 +78,16 @@ describe("buildStaticPixPayload", () => {
   });
 });
 
+describe("amount limit", () => {
+  const input = { key: "a@b.co", merchantName: "A", merchantCity: "B" };
+
+  test("field 54 takes up to 13 characters and a bigger amount is refused", () => {
+    const payload = buildStaticPixPayload({ ...input, amountCents: 999_999_999_999 });
+    expect(parseEmv(payload).get("54")).toBe("9999999999.99");
+    expect(() => buildStaticPixPayload({ ...input, amountCents: 1_000_000_000_000 })).toThrow(RangeError);
+  });
+});
+
 describe("parseEmv", () => {
   test("reads the top-level fields of the official example", () => {
     const fields = parseEmv(OFFICIAL_EXAMPLE);

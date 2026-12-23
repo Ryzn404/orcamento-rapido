@@ -10,6 +10,8 @@ const PIX_GUI = "br.gov.bcb.pix";
 const MAX_FIELD_LENGTH = 99;
 const MERCHANT_NAME_MAX = 25;
 const MERCHANT_CITY_MAX = 15;
+/** Field 54 holds 13 characters: "9999999999.99". */
+export const MAX_PIX_AMOUNT_CENTS = 999_999_999_999;
 const TXID_PATTERN = /^[A-Za-z0-9]{1,25}$/;
 const NO_TXID = "***";
 
@@ -49,6 +51,7 @@ function formatAmount(cents: number): string {
   if (!Number.isSafeInteger(cents) || cents <= 0) {
     throw new RangeError("Pix amount must be a positive integer number of cents");
   }
+  if (cents > MAX_PIX_AMOUNT_CENTS) throw new RangeError("Pix amount does not fit the 13 characters of field 54");
   return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 }
 
