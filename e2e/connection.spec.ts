@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
 import { createSentQuote, loginAsDemo } from "./helpers";
 
 const OFFLINE = "Não foi possível concluir. Verifique sua conexão e tente de novo.";
@@ -51,13 +51,19 @@ test("a form can be sent before the JavaScript loads", async ({ page }) => {
   await expect(page.getByLabel("E-mail")).toHaveValue("ninguem@example.com");
 });
 
-test("an unexpected failure shows a page in Portuguese that can be tried again", async ({ page, context }) => {
+test("an unexpected failure shows a page in Portuguese that can be tried again", async ({ page }) => {
   await loginAsDemo(page);
-  await context.setOffline(true);
-  await page.getByRole("button", { name: "Sair" }).click();
+  // The connection drops in the middle of the next page
+  const cut = async (route: Route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    await route.fulfill({ response, body: body.slice(0, body.length / 2) });
+  };
+  await page.route(/\/painel\/clientes/, cut);
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Clientes" }).click();
   await expect(page.getByRole("heading", { name: "Algo deu errado" })).toBeVisible();
 
-  await context.setOffline(false);
+  await page.unroute(/\/painel\/clientes/, cut);
   await page.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Olá");
+  await expect(page.getByText("Carla Mendes").filter({ visible: true })).toBeVisible();
 });

@@ -41,8 +41,3 @@ export async function signIn(_state: FormState, formData: FormData): Promise<For
   }
   redirect("/painel", RedirectType.replace);
 }
-
-export async function signOut(): Promise<void> {
-  await getAuth().api.signOut({ headers: await headers() });
-  redirect("/entrar");
-}

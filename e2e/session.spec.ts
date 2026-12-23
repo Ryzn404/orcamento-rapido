@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { loginAsDemo } from "./helpers";
 
 test("who is signed in goes from the login and sign-up pages to the panel", async ({ page }) => {
@@ -32,4 +32,47 @@ test("an expired session goes to the login page, and signing out closes the pane
   await page.goto("/painel/clientes");
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByLabel("Senha")).toBeVisible();
+});
+
+const TYPED = "Digitado pela demonstração";
+const menu = (page: Page, name: string) => page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name }).click();
+/** Every field in the tab: Next keeps the last pages in the document, hidden. */
+const fieldValues = (page: Page) => page.evaluate(() => [...document.querySelectorAll("input")].map((input) => input.value));
+
+test("signing out leaves nothing of the account in the tab", async ({ page }) => {
+  await loginAsDemo(page);
+  await page.getByRole("link", { name: "Novo orçamento" }).first().click();
+  await page.getByRole("button", { name: "Adicionar item avulso" }).click();
+  await page.getByLabel("Descrição", { exact: true }).fill(TYPED);
+  await menu(page, "Clientes");
+  await expect(page.getByText("Carla Mendes").filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page.getByLabel("Senha")).toBeVisible();
+  expect(await fieldValues(page)).not.toContain(TYPED);
+  await expect(page.locator("body")).not.toContainText("Carla Mendes");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page.getByLabel("Senha")).toBeVisible();
+});
+
+test("another account in the same tab does not see what the one before typed", async ({ page, context }) => {
+  await loginAsDemo(page);
+  await menu(page, "Clientes");
+  await page.getByLabel("Nome", { exact: true }).fill(TYPED);
+
+  await context.clearCookies(); // the session is over
+  await menu(page, "Catálogo");
+  await expect(page).toHaveURL(/\/entrar$/);
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await page.getByLabel("Seu nome").fill("Outra Pessoa");
+  await page.getByLabel("E-mail").filter({ visible: true }).fill(`outra-${Date.now()}@example.com`);
+  await page.getByLabel("Senha").filter({ visible: true }).fill("senha-de-teste");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/painel\/perfil/);
+
+  await expect.poll(() => fieldValues(page)).not.toContain(TYPED);
+  await menu(page, "Clientes");
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
 });
