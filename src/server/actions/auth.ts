@@ -1,6 +1,6 @@
 "use server";
 
-import { APIError } from "better-auth/api";
+import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { signInSchema, signUpSchema } from "@/domain/schemas";
@@ -8,8 +8,10 @@ import { fieldErrors, formValues, type FormState } from "@/lib/form";
 import { getAuth } from "../auth";
 
 function authErrorMessage(error: unknown): string {
-  const code = error instanceof APIError ? String(error.body?.code ?? "") : "";
-  if (code === "TOO_MANY_LOGIN_ATTEMPTS") return String((error as APIError).body?.message);
+  // Not instanceof: an auth instance created by a route throws the class of that bundle, not this one's
+  const body = isAPIError(error) ? error.body : undefined;
+  const code = String(body?.code ?? "");
+  if (code === "TOO_MANY_LOGIN_ATTEMPTS") return String(body?.message);
   if (code.includes("ALREADY_EXISTS")) return "Já existe uma conta com este e-mail.";
   if (code === "INVALID_EMAIL_OR_PASSWORD") return "E-mail ou senha incorretos.";
   if (code === "PASSWORD_TOO_SHORT") return "A senha precisa ter pelo menos 8 caracteres.";
