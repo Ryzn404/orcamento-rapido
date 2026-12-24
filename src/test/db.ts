@@ -6,17 +6,15 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { createDb, type Db } from "@/db/client";
 import { clients, providerProfiles, services, user } from "@/db/schema";
 
-/**
- * A migrated SQLite database in a temporary file. A file (not :memory:) is
- * needed because libSQL runs transactions on a separate connection.
- */
-export async function createTestDb(): Promise<{ db: Db; cleanup: () => Promise<void> }> {
+/** A migrated SQLite database in a temporary file. Other connections can open its `url` too. */
+export async function createTestDb(): Promise<{ db: Db; url: string; cleanup: () => Promise<void> }> {
   const dir = mkdtempSync(path.join(tmpdir(), "orcamento-test-"));
-  const file = path.join(dir, "test.db").replace(/\\/g, "/");
-  const db = createDb(`file:${file}`);
+  const url = `file:${path.join(dir, "test.db").replace(/\\/g, "/")}`;
+  const db = createDb(url);
   await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../../drizzle") });
   return {
     db,
+    url,
     cleanup: async () => {
       db.$client.close();
       try {
