@@ -1,6 +1,8 @@
 import { APIError } from "better-auth/api";
+import { sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Db } from "@/db/client";
+import { loginAttempts } from "@/db/schema";
 import { createTestDb } from "@/test/db";
 import { createAuth } from "./auth";
 
@@ -47,6 +49,14 @@ async function byRoute(email: string, password: string, address = "203.0.113.1")
   const headers = { "content-type": "application/json", origin: ORIGIN, "x-forwarded-for": address };
   const body = JSON.stringify({ email, password });
   return auth.handler(new Request(`${ORIGIN}/api/auth/sign-in/email`, { method: "POST", headers, body }));
+}
+
+/** Starts a login, and goes on as soon as the limit knows about it, with the password still being checked. */
+async function startLogin(email: string, password: string) {
+  const before = await db.select().from(loginAttempts);
+  const answer = byForm(email, password);
+  await vi.waitFor(async () => expect(await db.select().from(loginAttempts)).not.toEqual(before), { interval: 1 });
+  return { answer };
 }
 
 describe("wrong passwords", () => {
@@ -96,18 +106,66 @@ describe("wrong passwords", () => {
     expect(answers.filter(({ status }) => status === 401)).toHaveLength(5);
   });
 
-  test("are forgotten 15 minutes after the first, tried again or not", async () => {
+  test("are forgotten one by one, 15 minutes later, tried again or not", async () => {
     const email = await createAccount();
     vi.useFakeTimers({ toFake: ["Date"] });
-    for (let i = 0; i < 5; i++) await byForm(email, "errada");
-    vi.setSystemTime(Date.now() + 14.5 * 60_000);
+    await byForm(email, "errada");
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    for (let i = 0; i < 4; i++) await byForm(email, "errada");
+    vi.setSystemTime(Date.now() + 4.5 * 60_000);
     expect((await byForm(email, RIGHT)).message).toContain("Tente de novo em 1 minuto.");
+
     vi.setSystemTime(Date.now() + 60_000);
     expect((await byForm(email, RIGHT)).status).toBe(200);
+    expect((await byForm(email, "errada")).status).toBe(401);
+    expect((await byForm(email, RIGHT)).message).toContain("Tente de novo em 10 minutos.");
+  });
+
+  test("are counted right when the 15 minutes end in the middle of a login", async () => {
+    const email = await createAccount();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await byForm(email, "errada");
+    const crossing = await startLogin(email, RIGHT);
+    vi.setSystemTime(Date.now() + 15 * 60_000);
+    const answers = [await byForm(email, "errada")];
+    expect((await crossing.answer).status).toBe(200);
+    for (let i = 0; i < 5; i++) answers.push(await byForm(email, "errada"));
+    expect(answers.map(({ status }) => status)).toEqual([401, 401, 401, 401, 401, 429]);
+  });
+
+  test("count even when checking them takes longer than any login should", async () => {
+    const email = await createAccount();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const slow = await startLogin(email, "errada");
+    vi.setSystemTime(Date.now() + 60_000);
+    const answers = [await byForm(email, "errada"), await slow.answer];
+    for (let i = 0; i < 4; i++) answers.push(await byForm(email, "errada"));
+    expect(answers.map(({ status }) => status)).toEqual([401, 401, 401, 401, 401, 429]);
   });
 });
 
-test("the right password does not count", async () => {
-  const email = await createAccount();
-  for (let i = 0; i < 8; i++) expect((await byForm(email, RIGHT)).status).toBe(200);
+describe("right passwords", () => {
+  test("do not count", async () => {
+    const email = await createAccount();
+    for (let i = 0; i < 8; i++) expect((await byForm(email, RIGHT)).status).toBe(200);
+  });
+
+  test("sent at the same time all get in, and do not count either", async () => {
+    const email = await createAccount();
+    const answers = await Promise.all(Array.from({ length: 12 }, () => byForm(email, RIGHT)));
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(12);
+    expect((await byForm(email, RIGHT)).status).toBe(200);
+  });
+
+  test("that meet an error on the way do not count as wrong ones", async () => {
+    const email = await createAccount();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await db.run(sql`alter table session rename to session_away`);
+    for (let i = 0; i < 5; i++) await expect(byForm(email, RIGHT)).rejects.toThrow('insert into "session"');
+    await db.run(sql`alter table session_away rename to session`);
+
+    const next = byForm(email, RIGHT);
+    vi.setSystemTime(Date.now() + 30_000);
+    expect((await next).status).toBe(200);
+  });
 });

@@ -85,12 +85,21 @@ export const verification = sqliteTable(
 // Domain tables. Money in integer cents, quantities in thousandths.
 // ---------------------------------------------------------------------------
 
-/** Wrong passwords in the current window. The key is a digest: no e-mail or address is kept here. */
-export const loginAttempts = sqliteTable("login_attempt", {
-  key: text("key").primaryKey(),
-  count: integer("count").notNull(),
-  resetAt: timestamp("reset_at").notNull(),
-});
+/**
+ * Logins that take one of the places of the limit, each of them until `until`: the ones being checked
+ * now and the wrong passwords. The hashes are HMACs: no e-mail or address is kept here.
+ */
+export const loginAttempts = sqliteTable(
+  "login_attempt",
+  {
+    id: text("id").primaryKey(),
+    emailHash: text("email_hash").notNull(),
+    addressHash: text("address_hash").notNull(),
+    wrong: integer("wrong", { mode: "boolean" }).notNull(),
+    until: timestamp("until").notNull(),
+  },
+  (t) => [index("login_attempt_email_idx").on(t.emailHash)],
+);
 
 export const providerProfiles = sqliteTable("provider_profile", {
   userId: text("user_id")
