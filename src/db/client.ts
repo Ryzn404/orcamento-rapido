@@ -5,32 +5,49 @@ import * as schema from "./schema";
 export type Db = LibSQLDatabase<typeof schema> & { $client: Client };
 
 const LONGEST_WAIT_MS = 1000;
-
-function isBusy(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === "SQLITE_BUSY";
-}
+const CALLS_THAT_WAIT = new Set<PropertyKey>(["execute", "batch", "transaction"]);
 
 /**
- * SQLite takes one writer at a time and answers SQLITE_BUSY to the others. The driver's own timeout
- * would block the event loop, and with it the transaction it waits for, so the waiting is done here:
- * a statement or a transaction that finds the database busy did nothing yet and can be tried again.
+ * SQLite takes one writer at a time. A call that finds the database busy did nothing yet, so it waits
+ * and tries again. Turso says that it is busy with SQLITE_BUSY.
+ *
+ * A local file must not get that far: the driver (libsql 0.5) never resets the statement that got
+ * SQLITE_BUSY, and what the same connection writes next is undone later, after being reported as saved.
+ * So the file has a single connection, used by one call at a time: TRANSACTION_ACTIVE says that a
+ * transaction has it. Only another process can still be in the way, and the driver waits for that one.
  */
 function waitWhileBusy(client: Client): Client {
-  const retried = new Set<PropertyKey>(["execute", "batch", "transaction"]);
+  const isFile = client.protocol === "file";
+  let lastInLine: Promise<unknown> = Promise.resolve();
+
+  async function untilFree(call: () => Promise<unknown>): Promise<unknown> {
+    for (let wait = 10; ; wait *= 2) {
+      try {
+        return await call();
+      } catch (error) {
+        const code = (error as { code?: unknown } | null)?.code;
+        const isBusy = code === (isFile ? "TRANSACTION_ACTIVE" : "SQLITE_BUSY");
+        if (isBusy && wait <= LONGEST_WAIT_MS) {
+          await new Promise((resolve) => setTimeout(resolve, wait * (0.5 + Math.random() / 2)));
+          continue;
+        }
+        if (code === "SQLITE_BUSY" && isFile) await client.reconnect(); // the driver gave up: see above
+        throw error;
+      }
+    }
+  }
+
   return new Proxy(client, {
     get(target, name) {
       const value: unknown = Reflect.get(target, name, target);
       if (typeof value !== "function") return value;
-      if (!retried.has(name)) return value.bind(target);
-      return async (...args: unknown[]) => {
-        for (let wait = 10; ; wait *= 2) {
-          try {
-            return await value.apply(target, args);
-          } catch (error) {
-            if (!isBusy(error) || wait > LONGEST_WAIT_MS) throw error;
-            await new Promise((resolve) => setTimeout(resolve, wait * (0.5 + Math.random() / 2)));
-          }
-        }
+      if (!CALLS_THAT_WAIT.has(name)) return value.bind(target);
+      return (...args: unknown[]) => {
+        const call = () => untilFree(() => value.apply(target, args));
+        if (!isFile) return call();
+        const result = lastInLine.then(call);
+        lastInLine = result.catch(() => {});
+        return result;
       };
     },
   });
@@ -38,7 +55,9 @@ function waitWhileBusy(client: Client): Client {
 
 /** Same driver for the local SQLite file (file:...) and Turso (libsql://...). */
 export function createDb(url: string, authToken?: string): Db {
-  const client = createClient({ url, authToken: authToken || undefined });
+  // The timeout is the wait for another process. It blocks this one, which has nothing open in the file by then
+  const forFile = url.startsWith("file:") ? { concurrency: 1, timeout: 5000 } : {};
+  const client = createClient({ url, authToken: authToken || undefined, ...forFile });
   return drizzle(waitWhileBusy(client), { schema });
 }
 
