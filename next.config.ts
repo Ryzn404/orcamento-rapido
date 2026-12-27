@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Keeps `next dev` from writing AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

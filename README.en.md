@@ -3,7 +3,7 @@
 [![CI](https://github.com/Ryzn404/orcamento-rapido/actions/workflows/ci.yml/badge.svg)](https://github.com/Ryzn404/orcamento-rapido/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-🇧🇷 [Leia em português](README.md)
+[Leia em português](README.md)
 
 Quotes for Brazilian service providers: the provider builds a quote, sends a link over WhatsApp, the client approves on their phone and immediately gets the deposit as a Pix QR Code.
 

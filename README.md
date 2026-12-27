@@ -3,7 +3,7 @@
 [![CI](https://github.com/Ryzn404/orcamento-rapido/actions/workflows/ci.yml/badge.svg)](https://github.com/Ryzn404/orcamento-rapido/actions/workflows/ci.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
-🇺🇸 [Read in English](README.en.md)
+[Read in English](README.en.md)
 
 Orçamentos para prestadores de serviço: o prestador monta o orçamento, manda um link pelo WhatsApp, o cliente aprova pelo celular e já recebe o Pix do sinal.
 
