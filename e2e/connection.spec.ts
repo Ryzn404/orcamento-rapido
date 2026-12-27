@@ -1,7 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
+import { NOT_CONFIRMED } from "../src/lib/form";
 import { createSentQuote, loginAsDemo } from "./helpers";
-
-const OFFLINE = "Não foi possível concluir. Verifique sua conexão e tente de novo.";
 
 test("a quote typed without connection is kept and can be saved later", async ({ page, context }) => {
   await loginAsDemo(page);
@@ -13,7 +12,7 @@ test("a quote typed without connection is kept and can be saved later", async ({
 
   await context.setOffline(true);
   await page.getByRole("button", { name: "Salvar orçamento" }).click();
-  await expect(page.getByText(OFFLINE)).toBeVisible();
+  await expect(page.getByText(NOT_CONFIRMED)).toBeVisible();
   await expect(page.getByLabel("Descrição")).toHaveValue("Troca do quadro de luz");
 
   await context.setOffline(false);
@@ -32,7 +31,7 @@ test("the client's change request survives a lost connection", async ({ page, br
 
   await clientContext.setOffline(true);
   await client.getByRole("button", { name: "Enviar pedido de ajuste" }).click();
-  await expect(client.getByText(OFFLINE)).toBeVisible();
+  await expect(client.getByText(NOT_CONFIRMED)).toBeVisible();
   await expect(client.getByLabel("O que você quer ajustar?")).toHaveValue("Pode incluir a troca do disjuntor?");
 
   await clientContext.setOffline(false);

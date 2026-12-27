@@ -13,6 +13,10 @@ export type FormState = {
 
 export const initialFormState: FormState = {};
 
+/** For when no answer came: what was asked may have been done, and asking again could do it twice. */
+export const NOT_CONFIRMED =
+  "O sistema não respondeu, e não dá para saber se isso foi concluído. Verifique sua conexão e confira antes de tentar de novo.";
+
 export function fieldErrors(error: ZodError): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const issue of error.issues) {

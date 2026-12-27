@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { quoteVersion } from "@/domain/quote-status";
-import { initialFormState } from "@/lib/form";
+import { initialFormState, NOT_CONFIRMED } from "@/lib/form";
 import {
   approveByToken,
   createQuote,
@@ -10,9 +10,9 @@ import {
   requestChangesByToken,
   sendQuote,
 } from "@/server/repositories/quotes";
-import { createClientFor, createProvider, createTestDb } from "@/test/db";
+import { createClientFor, createProvider, createSilentDb, createTestDb } from "@/test/db";
 import { approveQuoteAction, requestChangesAction } from "./public-quote";
-import { saveQuote, sendQuoteAction } from "./quotes";
+import { deleteDraftAction, markPaidAction, saveQuote, sendQuoteAction } from "./quotes";
 
 const session = vi.hoisted(() => ({ userId: "" }));
 
@@ -31,9 +31,14 @@ let db: Db;
 let cleanup: () => Promise<void>;
 let clientId: string;
 
+/** Chooses what getDb() returns. */
+function useDb(current: Db) {
+  (globalThis as { orcamentoDb?: Db }).orcamentoDb = current;
+}
+
 beforeAll(async () => {
   ({ db, cleanup } = await createTestDb());
-  (globalThis as { orcamentoDb?: Db }).orcamentoDb = db; // what getDb() returns
+  useDb(db);
 });
 afterAll(() => cleanup());
 beforeEach(async () => {
@@ -121,4 +126,21 @@ describe("client answers", () => {
     expect(state.message).toContain("Este orçamento expirou.");
     expect(revalidatePath).toHaveBeenCalledWith(`/o/${quote.publicToken}`);
   });
+});
+
+test("when the database does not answer, nobody is told that it worked, or that it did not", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {}); // each failure goes to the log
+  const silent = await createSilentDb();
+  useDb(silent.db);
+  const states = await Promise.all([
+    saveQuote(null, initialFormState, form({ payload: JSON.stringify(values()) })),
+    sendQuoteAction("quote", 1),
+    markPaidAction("quote"),
+    deleteDraftAction("quote"),
+    approveQuoteAction("token", 1, initialFormState, form({ name: "Carla" })),
+    requestChangesAction("token", 1, initialFormState, form({ message: "Ainda dá?" })),
+  ]);
+  useDb(db);
+  silent.cleanup();
+  expect(states.map(({ message }) => message)).toEqual(states.map(() => NOT_CONFIRMED));
 });

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { quoteVersion, QuoteTransitionError, staleEditMessage } from "@/domain/quote-status";
 import { quoteFormSchema } from "@/domain/schemas";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { fieldErrors, NOT_CONFIRMED, type FormState } from "@/lib/form";
 import { NotFoundError } from "@/server/errors";
 import { getProfile } from "@/server/repositories/profiles";
 import {
@@ -22,7 +22,7 @@ function actionErrorMessage(error: unknown): string {
   if (error instanceof QuoteTransitionError) return error.message;
   if (error instanceof NotFoundError) return "Orçamento ou cliente não encontrado.";
   console.error(error);
-  return "Não foi possível concluir agora. Tente de novo em instantes.";
+  return NOT_CONFIRMED;
 }
 
 function readPayload(formData: FormData): unknown {

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { QuoteTransitionError } from "@/domain/quote-status";
 import { approveSchema, changesSchema } from "@/domain/schemas";
-import { fieldErrors, formValues, type FormState } from "@/lib/form";
+import { fieldErrors, formValues, NOT_CONFIRMED, type FormState } from "@/lib/form";
 import { NotFoundError } from "@/server/errors";
 import { approveByToken, recordViewByToken, requestChangesByToken } from "@/server/repositories/quotes";
 import { getCurrentUser } from "@/server/session";
@@ -13,7 +13,7 @@ function publicErrorMessage(error: unknown): string {
   if (error instanceof QuoteTransitionError) return error.message;
   if (error instanceof NotFoundError) return "Orçamento não encontrado.";
   console.error(error);
-  return "Não foi possível concluir agora. Tente de novo em instantes.";
+  return NOT_CONFIRMED;
 }
 
 /** A refused answer also refreshes the page: new values, the answer that counted or the expiry notice. */

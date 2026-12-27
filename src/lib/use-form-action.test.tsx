@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { redirect } from "next/navigation";
 import { Component, type ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { FormState } from "./form";
+import { NOT_CONFIRMED, type FormState } from "./form";
 import { useFormAction } from "./use-form-action";
 
 afterEach(cleanup);
@@ -44,7 +44,7 @@ test("a request that fails becomes a message and can be sent again", async () =>
 
   await save();
   await save();
-  expect(await screen.findByText(/^Não foi possível concluir\. Verifique sua conexão/)).toBeTruthy();
+  expect(await screen.findByText(NOT_CONFIRMED, { exact: false })).toBeTruthy();
   // What the server had answered before is still what the next request is based on.
   expect(screen.getByTestId("version").textContent).toBe("2");
 
