@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { migrate } from "drizzle-orm/libsql/migrator";
@@ -22,6 +25,19 @@ export async function createTestDb(): Promise<{ db: Db; url: string; cleanup: ()
       } catch {
         // Windows may keep the file locked for a moment; it is a temp dir anyway.
       }
+    },
+  };
+}
+
+/** A remote database that takes every request and never answers. */
+export async function createSilentDb(): Promise<{ db: Db; cleanup: () => void }> {
+  const server = createServer(() => {}).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return {
+    db: createDb(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, undefined, 100),
+    cleanup: () => {
+      server.close();
+      server.closeAllConnections();
     },
   };
 }

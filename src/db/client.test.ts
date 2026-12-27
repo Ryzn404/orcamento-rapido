@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { createTestDb } from "@/test/db";
+import { createSilentDb, createTestDb } from "@/test/db";
 import { createDb, type Db } from "./client";
 
 let db: Db;
@@ -55,4 +55,12 @@ test("what is written while another process is writing is really saved", async (
   await closed;
   await Promise.all([write("after 1"), write("after 2")]);
   expect(await savedNotes()).toEqual(["after 1", "after 2", "during 1", "during 2", "other process"]);
+});
+
+test("a remote database that never answers is given up on", async () => {
+  const silent = await createSilentDb();
+  const timeout = { cause: { name: "TimeoutError" } };
+  await expect(silent.db.run(sql`select 1`)).rejects.toMatchObject(timeout);
+  await expect(silent.db.transaction((tx) => tx.run(sql`select 1`))).rejects.toMatchObject(timeout);
+  silent.cleanup();
 });

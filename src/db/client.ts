@@ -5,6 +5,11 @@ import * as schema from "./schema";
 export type Db = LibSQLDatabase<typeof schema> & { $client: Client };
 
 const LONGEST_WAIT_MS = 1000;
+/**
+ * How long Turso can take to answer a request. Without a limit, Node waits for 5 minutes. It leaves
+ * room for a line of writers: with 60 quotes saved at the same moment, the last one took 15 seconds.
+ */
+const LONGEST_ANSWER_MS = 30_000;
 const CALLS_THAT_WAIT = new Set<PropertyKey>(["execute", "batch", "transaction"]);
 
 /**
@@ -54,10 +59,12 @@ function waitWhileBusy(client: Client): Client {
 }
 
 /** Same driver for the local SQLite file (file:...) and Turso (libsql://...). */
-export function createDb(url: string, authToken?: string): Db {
-  // The timeout is the wait for another process. It blocks this one, which has nothing open in the file by then
-  const forFile = url.startsWith("file:") ? { concurrency: 1, timeout: 5000 } : {};
-  const client = createClient({ url, authToken: authToken || undefined, ...forFile });
+export function createDb(url: string, authToken?: string, longestAnswer = LONGEST_ANSWER_MS): Db {
+  const options = url.startsWith("file:")
+    ? // The timeout is the wait for another process. It blocks this one, which has nothing open in the file by then
+      { concurrency: 1, timeout: 5000 }
+    : { fetch: (request: Request) => fetch(request, { signal: AbortSignal.timeout(longestAnswer) }) };
+  const client = createClient({ url, authToken: authToken || undefined, ...options });
   return drizzle(waitWhileBusy(client), { schema });
 }
 
