@@ -7,12 +7,14 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-/** Where the keyboard goes on when an item of a list is deleted: the next one, the one before or the title. */
-function besideRow(row: Element): HTMLElement | null {
-  const [next, previous] = [row.nextElementSibling, row.previousElementSibling].map((item) =>
-    item?.querySelector<HTMLElement>("a, button"),
-  );
-  return next ?? previous ?? row.closest("main")?.querySelector("h1") ?? null;
+/** Where the keyboard can go when an item of a list is deleted: the next ones, the ones before, then the title. */
+function besideRow(row: Element): HTMLElement[] {
+  const rows = [...(row.parentElement?.children ?? [])];
+  const at = rows.indexOf(row);
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()]
+    .map((item) => item.querySelector<HTMLElement>("a, button"))
+    .concat(row.closest("main")?.querySelector("h1") ?? null)
+    .filter((target) => !!target);
 }
 
 /**
@@ -28,11 +30,12 @@ export function DeleteForm({ action, id, itemName }: { action: FormAction; id: s
 
   const [state, formAction] = useFormAction(async (previous, formData) => {
     const row = opener.current?.closest("li");
-    const beside = row && besideRow(row);
+    const beside = row ? besideRow(row) : [];
     const answer = await action(previous, formData);
-    if (beside && !answer.message) {
+    if (row && !answer.message) {
       asked.current = false; // the row is about to go away, with the focus in it
-      beside.focus({ preventScroll: true });
+      beside.find((target) => target.isConnected && !target.closest("[inert]"))?.focus({ preventScroll: true });
+      row.setAttribute("inert", ""); // still on the screen until the new list arrives: the next deletion skips it
     }
     return answer;
   });

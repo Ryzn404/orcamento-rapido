@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity, StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,34 @@ describe("DeleteForm", () => {
     expect(await focusAfterDeleting("Bia")).toBe("Editar Caio");
     expect(await focusAfterDeleting("Caio")).toBe("Editar Ana");
     expect(await focusAfterDeleting("Ana")).toBe("Clientes");
+  });
+
+  it("does not go on to an item that was deleted and is still on the screen", async () => {
+    const user = userEvent.setup();
+    // Each answer comes before the new list, as when the server takes its time to make one
+    render(
+      <main>
+        <h1 tabIndex={-1}>Clientes</h1>
+        <ul>
+          {["Ana", "Bia", "Caio"].map((name) => (
+            <li key={name}>
+              <a href={`#${name}`}>Editar {name}</a>
+              <DeleteForm id={name} itemName={name} action={async () => ({})} />
+            </li>
+          ))}
+        </ul>
+      </main>,
+    );
+    for (const [name, goesTo] of [
+      ["Bia", "Editar Caio"],
+      ["Caio", "Editar Ana"],
+      ["Ana", "Clientes"],
+    ]) {
+      await user.click(screen.getByRole("button", { name: `Excluir ${name}` }));
+      const question = within(screen.getByRole("group", { name: `Confirmar exclusão de ${name}` }));
+      await user.click(question.getByRole("button", { name: "Confirmar exclusão" }));
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(goesTo));
+    }
   });
 
   it("leaves the focus alone until something is asked or deleted", async () => {
